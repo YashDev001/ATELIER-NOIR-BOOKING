@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import Product from "@/models/Product";
 
 export async function GET(req) {
   try {
+    await connectDB();
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category");
     const size = searchParams.get("size");
@@ -14,67 +16,49 @@ export async function GET(req) {
     const trending = searchParams.get("trending");
     const featured = searchParams.get("featured");
 
-    const where = {
-      status: "ACTIVE",
-    };
+    const filter = { status: "ACTIVE" };
 
-    if (category && category !== "ALL") {
-      where.category = category.toUpperCase();
-    }
-
-    if (trending === "true") where.isTrending = true;
-    if (featured === "true") where.isFeatured = true;
+    if (category && category !== "ALL") filter.category = category.toUpperCase();
+    if (trending === "true") filter.isTrending = true;
+    if (featured === "true") filter.isFeatured = true;
 
     if (minPrice || maxPrice) {
-      where.price = {};
-      if (minPrice) where.price.gte = Number(minPrice);
-      if (maxPrice) where.price.lte = Number(maxPrice);
+      filter.price = {};
+      if (minPrice) filter.price.$gte = Number(minPrice);
+      if (maxPrice) filter.price.$lte = Number(maxPrice);
     }
 
     if (search) {
-      where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { description: { contains: search, mode: "insensitive" } },
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { description: { $regex: search, $options: "i" } },
       ];
     }
 
     if (size || color) {
-      where.variants = {
-        some: {
+      filter.variants = {
+        $elemMatch: {
           ...(size ? { size } : {}),
-          ...(color ? { colorName: { contains: color, mode: "insensitive" } } : {}),
-          stock: { gt: 0 },
+          ...(color ? { colorName: { $regex: color, $options: "i" } } : {}),
+          stock: { $gt: 0 },
         },
       };
     }
 
-    let orderBy = { createdAt: "desc" };
-    if (sort === "price_asc") orderBy = { price: "asc" };
-    if (sort === "price_desc") orderBy = { price: "desc" };
+    let sortObj = { createdAt: -1 };
+    if (sort === "price_asc") sortObj = { price: 1 };
+    if (sort === "price_desc") sortObj = { price: -1 };
 
-    const products = await prisma.product.findMany({
-      where,
-      orderBy,
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        category: true,
-        price: true,
-        compareAtPrice: true,
-        images: true,
-        isTrending: true,
-        variants: {
-          select: {
-            id: true,
-            size: true,
-            colorName: true,
-            colorHex: true,
-            stock: true,
-          },
-        },
-      },
-    });
+    const docs = await Product.find(filter)
+      .sort(sortObj)
+      .select("name slug category price compareAtPrice images isTrending variants")
+      .lean();
+
+    const products = docs.map((p) => ({
+      ...p,
+      id: p._id.toString(),
+      variants: (p.variants || []).map((v) => ({ ...v, id: v._id.toString() })),
+    }));
 
     return NextResponse.json(
       { products },

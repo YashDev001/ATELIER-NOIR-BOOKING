@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import Coupon from "@/models/Coupon";
 
 export async function POST(req) {
   try {
@@ -8,9 +9,8 @@ export async function POST(req) {
       return NextResponse.json({ error: "Coupon code is required." }, { status: 400 });
     }
 
-    const coupon = await prisma.coupon.findUnique({
-      where: { code: code.toUpperCase().trim() },
-    });
+    await connectDB();
+    const coupon = await Coupon.findOne({ code: code.toUpperCase().trim() }).lean();
 
     if (!coupon || !coupon.isActive) {
       return NextResponse.json({ error: "Invalid or inactive coupon code." }, { status: 404 });

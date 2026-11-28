@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, Star, ShieldCheck, Truck, RotateCcw } from "lucide-react";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import HeroBanner from "@/models/HeroBanner";
+import Product from "@/models/Product";
+import SiteSettings from "@/models/SiteSettings";
 import ProductCard from "@/components/store/ProductCard";
 import { Button } from "@/components/ui/Button";
 
@@ -33,49 +36,34 @@ const CATEGORIES = [
   },
 ];
 
-const TESTIMONIALS = [
-  {
-    quote:
-      "The heavyweight boxy hoodie holds its architectural shape even after months of wear. Unmatched fabric density.",
-    author: "Rohan K., Mumbai",
-  },
-  {
-    quote:
-      "Finally a luxury Indian label that nails minimal tailoring without loud logos. The wool coat is extraordinary.",
-    author: "Ananya S., New Delhi",
-  },
-  {
-    quote:
-      "Seamless checkout, fast express delivery, and packaging that feels like opening an art monograph.",
-    author: "Vikram D., Bengaluru",
-  },
-];
+function serializeProducts(docs) {
+  return docs.map((p) => ({
+    ...p,
+    id: p._id.toString(),
+    variants: (p.variants || []).map((v) => ({ ...v, id: v._id.toString() })),
+  }));
+}
 
 export default async function HomePage() {
   let banners = [];
   let newArrivals = [];
   let trending = [];
+  let cms = null;
 
   try {
-    [banners, newArrivals, trending] = await Promise.all([
-      prisma.heroBanner.findMany({
-        where: { isActive: true },
-        orderBy: { sortOrder: "asc" },
-      }),
-      prisma.product.findMany({
-        where: { status: "ACTIVE" },
-        include: { variants: true },
-        orderBy: { createdAt: "desc" },
-        take: 4,
-      }),
-      prisma.product.findMany({
-        where: { status: "ACTIVE", isTrending: true },
-        include: { variants: true },
-        take: 4,
-      }),
+    await connectDB();
+    const [bannerDocs, newDocs, trendingDocs, settingsDoc] = await Promise.all([
+      HeroBanner.find({ isActive: true }).sort({ sortOrder: 1 }).lean(),
+      Product.find({ status: "ACTIVE" }).sort({ createdAt: -1 }).limit(4).lean(),
+      Product.find({ status: "ACTIVE", isTrending: true }).limit(4).lean(),
+      SiteSettings.findOne({ key: "default" }).lean(),
     ]);
+    banners = bannerDocs;
+    newArrivals = serializeProducts(newDocs);
+    trending = serializeProducts(trendingDocs);
+    cms = settingsDoc;
   } catch {
-    // Graceful empty state if DB isn't migrated yet
+    // Graceful fallback if MongoDB isn't connected yet
   }
 
   const hero = banners[0] || {
@@ -87,6 +75,34 @@ export default async function HomePage() {
     imageUrl:
       "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1800&q=80",
   };
+
+  const trustBadges = cms?.trustBadges?.length
+    ? cms.trustBadges
+    : [
+        "Free express delivery on orders above ₹1,999",
+        "14-day hassle-free returns & size exchanges",
+        "Secure UPI, Cards, Netbanking & Cash on Delivery",
+      ];
+
+  const testimonials = cms?.testimonials?.length
+    ? cms.testimonials
+    : [
+        {
+          quote:
+            "The heavyweight boxy hoodie holds its architectural shape even after months of wear. Unmatched fabric density.",
+          author: "Rohan K., Mumbai",
+        },
+        {
+          quote:
+            "Finally a luxury Indian label that nails minimal tailoring without loud logos. The wool coat is extraordinary.",
+          author: "Ananya S., New Delhi",
+        },
+        {
+          quote:
+            "Seamless checkout, fast express delivery, and packaging that feels like opening an art monograph.",
+          author: "Vikram D., Bengaluru",
+        },
+      ];
 
   return (
     <div className="flex flex-col">
@@ -100,7 +116,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/85 via-[#111827]/30 to-transparent" />
         <div className="absolute inset-0 mx-auto flex max-w-7xl flex-col justify-end px-4 pb-14 sm:px-6 lg:px-8 lg:pb-20">
           <span className="mb-3 inline-flex w-fit rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wider text-white backdrop-blur-xs">
-            Season 04 Editorial
+            {cms?.heroEyebrow || "Season 04 Editorial"}
           </span>
           <h1 className="max-w-2xl font-display text-4xl font-semibold tracking-tight text-white sm:text-6xl">
             {hero.title}
@@ -133,15 +149,15 @@ export default async function HomePage() {
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-5 sm:grid-cols-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 text-sm text-[#374151]">
             <Truck className="h-5 w-5 shrink-0 text-[#4F46E5]" />
-            <span>Free express delivery on orders above ₹1,999</span>
+            <span>{trustBadges[0]}</span>
           </div>
           <div className="flex items-center gap-3 text-sm text-[#374151]">
             <RotateCcw className="h-5 w-5 shrink-0 text-[#4F46E5]" />
-            <span>14-day hassle-free returns & size exchanges</span>
+            <span>{trustBadges[1]}</span>
           </div>
           <div className="flex items-center gap-3 text-sm text-[#374151]">
             <ShieldCheck className="h-5 w-5 shrink-0 text-[#4F46E5]" />
-            <span>Secure UPI, Cards, Netbanking & Cash on Delivery</span>
+            <span>{trustBadges[2]}</span>
           </div>
         </div>
       </section>
@@ -151,16 +167,13 @@ export default async function HomePage() {
         <div className="mb-8 flex items-end justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
-              Curated Departments
+              {cms?.categoryEyebrow || "Curated Departments"}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
-              Shop by Category
+              {cms?.categoryTitle || "Shop by Category"}
             </h2>
           </div>
-          <Link
-            href="/shop"
-            className="text-sm font-semibold text-[#4F46E5] hover:underline"
-          >
+          <Link href="/shop" className="text-sm font-semibold text-[#4F46E5] hover:underline">
             View all &rarr;
           </Link>
         </div>
@@ -193,10 +206,10 @@ export default async function HomePage() {
           <div className="mb-8 flex items-end justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
-                Fresh Off The Loom
+                {cms?.newArrivalsEyebrow || "Fresh Off The Loom"}
               </p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
-                New Arrivals
+                {cms?.newArrivalsTitle || "New Arrivals"}
               </h2>
             </div>
             <Link
@@ -221,16 +234,13 @@ export default async function HomePage() {
           <div className="mb-8 flex items-end justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
-                Most Coveted Pieces
+                {cms?.trendingEyebrow || "Most Coveted Pieces"}
               </p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
-                Trending Now
+                {cms?.trendingTitle || "Trending Now"}
               </h2>
             </div>
-            <Link
-              href="/shop"
-              className="text-sm font-semibold text-[#4F46E5] hover:underline"
-            >
+            <Link href="/shop" className="text-sm font-semibold text-[#4F46E5] hover:underline">
               Explore all &rarr;
             </Link>
           </div>
@@ -248,15 +258,15 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-10 text-center">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#A5B4FC]">
-              Client Voices
+              {cms?.testimonialsEyebrow || "Client Voices"}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-              Worn by the Discerning
+              {cms?.testimonialsTitle || "Worn by the Discerning"}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {TESTIMONIALS.map((t, idx) => (
+            {testimonials.map((t, idx) => (
               <div
                 key={idx}
                 className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/5 p-6"

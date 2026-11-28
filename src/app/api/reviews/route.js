@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import Review from "@/models/Review";
 import { requireAuth } from "@/lib/api-helpers";
 
 export async function POST(req) {
@@ -15,31 +16,27 @@ export async function POST(req) {
       );
     }
 
-    const review = await prisma.review.upsert({
-      where: {
-        userId_productId: {
-          userId: session.user.id,
-          productId,
+    await connectDB();
+    const clampedRating = Math.min(5, Math.max(1, Number(rating)));
+
+    const doc = await Review.findOneAndUpdate(
+      { userId: session.user.id, productId },
+      { rating: clampedRating, title: title || "", comment },
+      { upsert: true, new: true }
+    )
+      .populate("userId", "name image")
+      .lean();
+
+    return NextResponse.json(
+      {
+        review: {
+          ...doc,
+          id: doc._id.toString(),
+          user: doc.userId ? { name: doc.userId.name, image: doc.userId.image } : null,
         },
       },
-      update: {
-        rating: Math.min(5, Math.max(1, Number(rating))),
-        title: title || null,
-        comment,
-      },
-      create: {
-        userId: session.user.id,
-        productId,
-        rating: Math.min(5, Math.max(1, Number(rating))),
-        title: title || null,
-        comment,
-      },
-      include: {
-        user: { select: { name: true, image: true } },
-      },
-    });
-
-    return NextResponse.json({ review }, { status: 201 });
+      { status: 201 }
+    );
   } catch (error) {
     console.error("POST /api/reviews error:", error);
     return NextResponse.json({ error: "Failed to submit review." }, { status: 500 });

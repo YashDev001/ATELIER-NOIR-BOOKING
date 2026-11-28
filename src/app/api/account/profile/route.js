@@ -1,76 +1,83 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import User from "@/models/User";
 import { requireAuth } from "@/lib/api-helpers";
 
 export async function GET() {
   const { session, errorResponse } = await requireAuth();
   if (errorResponse) return errorResponse;
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      phone: true,
-      role: true,
-      addresses: { orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] },
+  await connectDB();
+  const user = await User.findById(session.user.id)
+    .select("name email phone role addresses")
+    .lean();
+
+  if (!user) return NextResponse.json({ user: null });
+
+  return NextResponse.json({
+    user: {
+      ...user,
+      id: user._id.toString(),
+      addresses: (user.addresses || [])
+        .map((a) => ({ ...a, id: a._id.toString() }))
+        .sort((a, b) => Number(b.isDefault) - Number(a.isDefault)),
     },
   });
-
-  return NextResponse.json({ user });
 }
 
 export async function PATCH(req) {
   const { session, errorResponse } = await requireAuth();
   if (errorResponse) return errorResponse;
 
+  await connectDB();
   const { name, phone } = await req.json();
-  const user = await prisma.user.update({
-    where: { id: session.user.id },
-    data: {
+  const user = await User.findByIdAndUpdate(
+    session.user.id,
+    {
       ...(name ? { name: name.trim() } : {}),
       ...(phone !== undefined ? { phone: phone?.trim() || null } : {}),
     },
-    select: { id: true, name: true, email: true, phone: true },
-  });
+    { new: true }
+  ).select("name email phone");
 
-  return NextResponse.json({ user });
+  return NextResponse.json({
+    user: user ? { id: user._id.toString(), name: user.name, email: user.email, phone: user.phone } : null,
+  });
 }
 
 export async function POST(req) {
   const { session, errorResponse } = await requireAuth();
   if (errorResponse) return errorResponse;
 
-  const body = await req.json();
-  const { fullName, phone, line1, line2, city, state, postalCode, isDefault } = body;
-
+  const { fullName, phone, line1, line2, city, state, postalCode, isDefault } = await req.json();
   if (!fullName || !phone || !line1 || !city || !state || !postalCode) {
     return NextResponse.json({ error: "All required address fields must be filled." }, { status: 400 });
   }
 
+  await connectDB();
+  const user = await User.findById(session.user.id);
+  if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
+
   if (isDefault) {
-    await prisma.address.updateMany({
-      where: { userId: session.user.id },
-      data: { isDefault: false },
+    user.addresses.forEach((a) => {
+      a.isDefault = false;
     });
   }
 
-  const address = await prisma.address.create({
-    data: {
-      userId: session.user.id,
-      fullName,
-      phone,
-      line1,
-      line2: line2 || null,
-      city,
-      state,
-      postalCode,
-      isDefault: Boolean(isDefault),
-    },
+  user.addresses.push({
+    fullName,
+    phone,
+    line1,
+    line2: line2 || "",
+    city,
+    state,
+    postalCode,
+    isDefault: Boolean(isDefault),
   });
+  await user.save();
 
-  return NextResponse.json({ address }, { status: 201 });
+  const added = user.addresses[user.addresses.length - 1];
+  return NextResponse.json({ address: { ...added.toObject(), id: added._id.toString() } }, { status: 201 });
 }
 
 export async function DELETE(req) {
@@ -83,9 +90,11 @@ export async function DELETE(req) {
     return NextResponse.json({ error: "Address ID is required." }, { status: 400 });
   }
 
-  await prisma.address.deleteMany({
-    where: { id: addressId, userId: session.user.id },
-  });
+  await connectDB();
+  await User.updateOne(
+    { _id: session.user.id },
+    { $pull: { addresses: { _id: addressId } } }
+  );
 
   return NextResponse.json({ success: true });
 }

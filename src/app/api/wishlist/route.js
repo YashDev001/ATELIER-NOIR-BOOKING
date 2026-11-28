@@ -1,20 +1,28 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import WishlistItem from "@/models/WishlistItem";
 import { requireAuth } from "@/lib/api-helpers";
 
 export async function GET() {
   const { session, errorResponse } = await requireAuth();
   if (errorResponse) return errorResponse;
 
-  const items = await prisma.wishlistItem.findMany({
-    where: { userId: session.user.id },
-    include: {
+  await connectDB();
+  const docs = await WishlistItem.find({ userId: session.user.id })
+    .populate("productId")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const items = docs
+    .filter((w) => w.productId)
+    .map((w) => ({
+      id: w._id.toString(),
       product: {
-        include: { variants: true },
+        ...w.productId,
+        id: w.productId._id.toString(),
+        variants: (w.productId.variants || []).map((v) => ({ ...v, id: v._id.toString() })),
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+    }));
 
   return NextResponse.json({ items });
 }
@@ -28,18 +36,13 @@ export async function POST(req) {
     return NextResponse.json({ error: "productId is required." }, { status: 400 });
   }
 
-  const existing = await prisma.wishlistItem.findUnique({
-    where: { userId_productId: { userId: session.user.id, productId } },
-  });
-
+  await connectDB();
+  const existing = await WishlistItem.findOne({ userId: session.user.id, productId });
   if (existing) {
-    await prisma.wishlistItem.delete({ where: { id: existing.id } });
+    await WishlistItem.deleteOne({ _id: existing._id });
     return NextResponse.json({ saved: false });
   }
 
-  await prisma.wishlistItem.create({
-    data: { userId: session.user.id, productId },
-  });
-
+  await WishlistItem.create({ userId: session.user.id, productId });
   return NextResponse.json({ saved: true }, { status: 201 });
 }

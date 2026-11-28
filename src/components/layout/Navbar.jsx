@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -32,6 +32,16 @@ export default function Navbar() {
   const { itemCount, setIsOpen } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [cms, setCms] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings) setCms(d.settings);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -43,8 +53,10 @@ export default function Navbar() {
   return (
     <header className="no-print sticky top-0 z-40 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
       <div className="bg-[#111827] py-1.5 text-center text-xs font-medium tracking-wide text-white">
-        Free express shipping on orders over ₹1,999 &middot; Use code{" "}
-        <span className="font-semibold text-[#A5B4FC]">WELCOME10</span>
+        {cms?.announcementText || "Free express shipping on orders over ₹1,999 · Use code"}{" "}
+        <span className="font-semibold text-[#A5B4FC]">
+          {cms?.announcementCode || "WELCOME10"}
+        </span>
       </div>
 
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -62,7 +74,7 @@ export default function Navbar() {
             href="/"
             className="font-display text-xl font-semibold tracking-[0.18em] text-[#111827] sm:text-2xl"
           >
-            ATELIER NOIR
+            {cms?.brandName || "ATELIER NOIR"}
           </Link>
         </div>
 

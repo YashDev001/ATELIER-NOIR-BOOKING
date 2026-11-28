@@ -1,53 +1,65 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import Product from "@/models/Product";
+import Review from "@/models/Review";
 
 export async function GET(req, { params }) {
   try {
+    await connectDB();
     const { slug } = await params;
 
-    const product = await prisma.product.findUnique({
-      where: { slug },
-      include: {
-        variants: {
-          orderBy: { size: "asc" },
-        },
-        reviews: {
-          include: {
-            user: {
-              select: { name: true, image: true },
-            },
-          },
-          orderBy: { createdAt: "desc" },
-        },
-      },
-    });
-
-    if (!product || product.status !== "ACTIVE") {
+    const productDoc = await Product.findOne({ slug, status: "ACTIVE" }).lean();
+    if (!productDoc) {
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
     }
 
-    const related = await prisma.product.findMany({
-      where: {
-        category: product.category,
+    const [reviewsDocs, relatedDocs] = await Promise.all([
+      Review.find({ productId: productDoc._id })
+        .populate("userId", "name image")
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
+      Product.find({
+        category: productDoc.category,
         status: "ACTIVE",
-        id: { not: product.id },
-      },
-      take: 4,
-      include: { variants: true },
-    });
+        _id: { $ne: productDoc._id },
+      })
+        .limit(4)
+        .select("name slug category price compareAtPrice images isTrending variants")
+        .lean(),
+    ]);
 
-    const reviewCount = product.reviews.length;
+    const reviews = reviewsDocs.map((r) => ({
+      ...r,
+      id: r._id.toString(),
+      user: r.userId ? { name: r.userId.name, image: r.userId.image } : null,
+    }));
+
+    const reviewCount = reviews.length;
     const avgRating =
       reviewCount > 0
-        ? Number(
-            (product.reviews.reduce((s, r) => s + r.rating, 0) / reviewCount).toFixed(1)
-          )
+        ? Number((reviews.reduce((s, r) => s + r.rating, 0) / reviewCount).toFixed(1))
         : 0;
 
-    return NextResponse.json({
-      product: { ...product, reviewCount, avgRating },
-      related,
-    });
+    const product = {
+      ...productDoc,
+      id: productDoc._id.toString(),
+      variants: (productDoc.variants || []).map((v) => ({ ...v, id: v._id.toString() })),
+      reviews,
+      reviewCount,
+      avgRating,
+    };
+
+    const related = relatedDocs.map((p) => ({
+      ...p,
+      id: p._id.toString(),
+      variants: (p.variants || []).map((v) => ({ ...v, id: v._id.toString() })),
+    }));
+
+    return NextResponse.json(
+      { product, related },
+      { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }
+    );
   } catch (error) {
     console.error("GET /api/products/[slug] error:", error);
     return NextResponse.json({ error: "Failed to load product." }, { status: 500 });

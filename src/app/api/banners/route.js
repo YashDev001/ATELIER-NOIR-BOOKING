@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import HeroBanner from "@/models/HeroBanner";
 
 export async function GET() {
-  const banners = await prisma.heroBanner.findMany({
-    where: { isActive: true },
-    orderBy: { sortOrder: "asc" },
-  });
-  return NextResponse.json({ banners });
+  await connectDB();
+  const docs = await HeroBanner.find({ isActive: true }).sort({ sortOrder: 1 }).lean();
+  const banners = docs.map((b) => ({ ...b, id: b._id.toString() }));
+  return NextResponse.json(
+    { banners },
+    { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }
+  );
 }

@@ -1,40 +1,50 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import Order from "@/models/Order";
+import SiteSettings from "@/models/SiteSettings";
 import { requireAuth } from "@/lib/api-helpers";
+import { sendEmail } from "@/lib/mailer";
+import { adminReturnRequestTemplate } from "@/lib/email-templates";
 
 export async function GET(req, { params }) {
   const { session, errorResponse } = await requireAuth();
   if (errorResponse) return errorResponse;
 
+  await connectDB();
   const { id } = await params;
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: {
-      items: true,
-      user: { select: { name: true, email: true, phone: true } },
-    },
-  });
+  const orderDoc = await Order.findById(id).populate("userId", "name email phone").lean();
 
-  if (!order) {
+  if (!orderDoc) {
     return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
 
-  if (order.userId !== session.user.id && session.user.role !== "ADMIN") {
+  const ownerId = orderDoc.userId?._id?.toString() || orderDoc.userId?.toString();
+  if (ownerId !== session.user.id && session.user.role !== "ADMIN") {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
-  return NextResponse.json({ order });
+  return NextResponse.json({
+    order: {
+      ...orderDoc,
+      id: orderDoc._id.toString(),
+      user: orderDoc.userId
+        ? { name: orderDoc.userId.name, email: orderDoc.userId.email, phone: orderDoc.userId.phone }
+        : null,
+      items: (orderDoc.items || []).map((i) => ({ ...i, id: i._id.toString() })),
+    },
+  });
 }
 
 export async function PATCH(req, { params }) {
   const { session, errorResponse } = await requireAuth();
   if (errorResponse) return errorResponse;
 
+  await connectDB();
   const { id } = await params;
   const { action, returnReason } = await req.json();
 
-  const order = await prisma.order.findUnique({ where: { id } });
-  if (!order || order.userId !== session.user.id) {
+  const order = await Order.findById(id);
+  if (!order || order.userId.toString() !== session.user.id) {
     return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
 
@@ -45,15 +55,30 @@ export async function PATCH(req, { params }) {
         { status: 400 }
       );
     }
-    const updated = await prisma.order.update({
-      where: { id },
-      data: {
-        returnStatus: "REQUESTED",
-        returnReason: returnReason || "Size / fit exchange requested",
-      },
-      include: { items: true },
-    });
-    return NextResponse.json({ order: updated });
+    order.returnStatus = "REQUESTED";
+    order.returnReason = returnReason || "Size / fit exchange requested";
+    await order.save();
+
+    const updatedOrder = order.toJSON();
+    SiteSettings.findOne({ key: "default" })
+      .lean()
+      .then((settings) => {
+        const adminEmail =
+          settings?.adminNotificationEmail || settings?.smtpUser || process.env.SMTP_USER;
+        if (!adminEmail) return;
+        return sendEmail({
+          to: adminEmail,
+          subject: `[Return Request] #${updatedOrder.orderNumber} — ${settings?.brandName || "ATELIER NOIR"}`,
+          html: adminReturnRequestTemplate({
+            order: updatedOrder,
+            customerEmail: session.user.email,
+            settings,
+          }),
+        });
+      })
+      .catch((err) => console.error("Admin return alert email failed:", err));
+
+    return NextResponse.json({ order: updatedOrder });
   }
 
   return NextResponse.json({ error: "Unsupported action." }, { status: 400 });

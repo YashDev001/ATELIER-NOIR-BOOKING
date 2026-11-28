@@ -15,7 +15,19 @@ export function CartProvider({ children }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem("atelier_cart");
-      if (saved) setItems(JSON.parse(saved));
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter(
+            (i) =>
+              typeof i?.productId === "string" &&
+              /^[a-f0-9]{24}$/i.test(i.productId) &&
+              typeof i?.variantId === "string" &&
+              /^[a-f0-9]{24}$/i.test(i.variantId)
+          );
+          setItems(valid);
+        }
+      }
     } catch {
       // ignore storage errors
     }

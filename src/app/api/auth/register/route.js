@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import prisma from "@/lib/prisma";
+import connectDB from "@/lib/db";
+import User from "@/models/User";
+import OtpToken from "@/models/OtpToken";
+import SiteSettings from "@/models/SiteSettings";
 import { sendEmail } from "@/lib/mailer";
 import { welcomeEmailTemplate } from "@/lib/email-templates";
 
 export async function POST(req) {
   try {
-    const body = await req.json();
-    const { name, email, password, phone } = body;
+    const { name, email, password, phone, otp } = await req.json();
 
-    if (!name || !email || !password) {
+    if (!name || !email || !password || !otp) {
       return NextResponse.json(
-        { error: "Name, email, and password are required." },
+        { error: "Name, email, password, and 6-digit OTP are required." },
         { status: 400 }
       );
     }
@@ -23,11 +25,27 @@ export async function POST(req) {
       );
     }
 
+    await connectDB();
     const normalizedEmail = email.toLowerCase().trim();
-    const existing = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
+
+    const tokenDoc = await OtpToken.findOne({
+      email: normalizedEmail,
+      purpose: "REGISTER",
     });
 
+    if (!tokenDoc || new Date(tokenDoc.expiresAt) < new Date()) {
+      return NextResponse.json(
+        { error: "OTP has expired or was not requested. Please resend OTP." },
+        { status: 400 }
+      );
+    }
+
+    const isValidOtp = await bcrypt.compare(String(otp).trim(), tokenDoc.otpHash);
+    if (!isValidOtp) {
+      return NextResponse.json({ error: "Invalid verification OTP." }, { status: 400 });
+    }
+
+    const existing = await User.findOne({ email: normalizedEmail }).select("_id").lean();
     if (existing) {
       return NextResponse.json(
         { error: "An account with this email already exists." },
@@ -36,34 +54,38 @@ export async function POST(req) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
-
-    const user = await prisma.user.create({
-      data: {
-        name: name.trim(),
-        email: normalizedEmail,
-        password: hashedPassword,
-        phone: phone?.trim() || null,
-        role: "CUSTOMER",
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-      },
+    const user = await User.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password: hashedPassword,
+      phone: phone?.trim() || undefined,
+      role: "CUSTOMER",
     });
 
-    try {
-      await sendEmail({
-        to: user.email,
-        subject: "Welcome to ATELIER NOIR",
-        html: welcomeEmailTemplate({ name: user.name }),
-      });
-    } catch (mailError) {
-      console.error("Welcome email failed:", mailError);
-    }
+    await OtpToken.deleteOne({ _id: tokenDoc._id });
 
-    return NextResponse.json({ user }, { status: 201 });
+    SiteSettings.findOne({ key: "default" })
+      .lean()
+      .then((settings) =>
+        sendEmail({
+          to: user.email,
+          subject: settings?.welcomeEmailSubject || "Welcome to ATELIER NOIR",
+          html: welcomeEmailTemplate({ name: user.name, settings }),
+        })
+      )
+      .catch((err) => console.error("Welcome email failed:", err));
+
+    return NextResponse.json(
+      {
+        user: {
+          id: user._id.toString(),
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Register error:", error);
     return NextResponse.json({ error: "Registration failed." }, { status: 500 });

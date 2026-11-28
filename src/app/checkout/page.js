@@ -29,6 +29,7 @@ export default function CheckoutPage() {
 
   const [gstRequested, setGstRequested] = useState(false);
   const [gstNumber, setGstNumber] = useState("");
+  const [saveAddress, setSaveAddress] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState("RAZORPAY");
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
@@ -76,6 +77,7 @@ export default function CheckoutPage() {
       body: JSON.stringify({
         items,
         address,
+        saveAddress: selectedAddressId === "NEW" ? saveAddress : false,
         couponCode: coupon?.code || null,
         paymentMethod,
         gstRequested,
@@ -321,6 +323,17 @@ export default function CheckoutPage() {
                   {fieldErrors.postalCode && (
                     <p className="mt-1 text-xs text-[#DC2626]">{fieldErrors.postalCode}</p>
                   )}
+                </div>
+                <div className="sm:col-span-2 pt-1">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#374151]">
+                    <input
+                      type="checkbox"
+                      checked={saveAddress}
+                      onChange={(e) => setSaveAddress(e.target.checked)}
+                      className="h-4 w-4 rounded accent-[#4F46E5]"
+                    />
+                    Save this address to my account for future orders
+                  </label>
                 </div>
               </div>
             )}

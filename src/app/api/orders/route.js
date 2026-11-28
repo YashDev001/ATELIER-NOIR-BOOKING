@@ -1,20 +1,35 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import mongoose from "mongoose";
+import connectDB from "@/lib/db";
+import Order from "@/models/Order";
+import Product from "@/models/Product";
+import Coupon from "@/models/Coupon";
+import User from "@/models/User";
+import SiteSettings from "@/models/SiteSettings";
 import { requireAuth } from "@/lib/api-helpers";
 import { calculateTotals, generateOrderNumber } from "@/lib/utils";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
 import { sendEmail } from "@/lib/mailer";
-import { orderConfirmationTemplate } from "@/lib/email-templates";
+import {
+  orderConfirmationTemplate,
+  adminNewOrderTemplate,
+} from "@/lib/email-templates";
 
 export async function GET() {
   const { session, errorResponse } = await requireAuth();
   if (errorResponse) return errorResponse;
 
-  const orders = await prisma.order.findMany({
-    where: { userId: session.user.id },
-    include: { items: true },
-    orderBy: { createdAt: "desc" },
-  });
+  await connectDB();
+  const docs = await Order.find({ userId: session.user.id })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+
+  const orders = docs.map((o) => ({
+    ...o,
+    id: o._id.toString(),
+    items: (o.items || []).map((i) => ({ ...i, id: i._id.toString() })),
+  }));
 
   return NextResponse.json({ orders });
 }
@@ -28,6 +43,7 @@ export async function POST(req) {
     const {
       items,
       address,
+      saveAddress,
       couponCode,
       paymentMethod,
       gstRequested,
@@ -56,27 +72,58 @@ export async function POST(req) {
       }
     }
 
-    // Validate items & stock against DB
+    await connectDB();
+
+    // Resolve valid MongoDB userId (handles stale pre-migration JWT cookies)
+    let resolvedUserId = session.user.id;
+    if (!mongoose.Types.ObjectId.isValid(resolvedUserId)) {
+      const dbUser = session.user.email
+        ? await User.findOne({ email: session.user.email.toLowerCase() }).select("_id").lean()
+        : null;
+      if (!dbUser) {
+        return NextResponse.json(
+          { error: "Session expired. Please sign out and sign in again." },
+          { status: 401 }
+        );
+      }
+      resolvedUserId = dbUser._id.toString();
+    }
+
+    const productIds = [...new Set(items.map((i) => i.productId))];
+    if (productIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+      return NextResponse.json(
+        { error: "Your bag contains outdated items. Please clear your bag and re-add them." },
+        { status: 400 }
+      );
+    }
+
+    const [products, coupon, settings] = await Promise.all([
+      Product.find({ _id: { $in: productIds } }),
+      couponCode ? Coupon.findOne({ code: couponCode.toUpperCase().trim() }) : Promise.resolve(null),
+      SiteSettings.findOne({ key: "default" }).lean(),
+    ]);
+
+    const productMap = new Map(products.map((p) => [p._id.toString(), p]));
     const verifiedItems = [];
+
     for (const cartItem of items) {
-      const variant = await prisma.productVariant.findUnique({
-        where: { id: cartItem.variantId },
-        include: { product: true },
-      });
-      if (!variant || variant.stock < cartItem.quantity) {
+      const product = productMap.get(cartItem.productId);
+      const variant = product?.variants?.id(cartItem.variantId);
+      if (!product || !variant || variant.stock < cartItem.quantity) {
         return NextResponse.json(
           { error: `Insufficient stock for ${cartItem.productName || "item"}.` },
           { status: 400 }
         );
       }
+      variant.stock -= Number(cartItem.quantity);
       verifiedItems.push({
-        productId: variant.productId,
-        variantId: variant.id,
-        productName: variant.product.name,
-        productImage: variant.product.images[0] || "",
+        productId: product._id,
+        variantId: variant._id.toString(),
+        productName: product.name,
+        productImage: product.images[0] || "",
         size: variant.size,
         colorName: variant.colorName,
-        price: variant.product.price,
+        price: product.price,
         quantity: Number(cartItem.quantity),
       });
     }
@@ -85,84 +132,99 @@ export async function POST(req) {
     let discount = 0;
     let appliedCoupon = null;
 
-    if (couponCode) {
-      const coupon = await prisma.coupon.findUnique({
-        where: { code: couponCode.toUpperCase().trim() },
-      });
-      if (
-        coupon &&
-        coupon.isActive &&
-        subtotal >= coupon.minCartValue &&
-        (!coupon.expiresAt || new Date(coupon.expiresAt) >= new Date()) &&
-        (!coupon.maxUsage || coupon.usedCount < coupon.maxUsage)
-      ) {
-        discount =
-          coupon.discountType === "PERCENTAGE"
-            ? Math.round((subtotal * coupon.discountValue) / 100)
-            : Math.round(coupon.discountValue);
-        appliedCoupon = coupon;
-      }
+    if (
+      coupon &&
+      coupon.isActive &&
+      subtotal >= coupon.minCartValue &&
+      (!coupon.expiresAt || new Date(coupon.expiresAt) >= new Date()) &&
+      (!coupon.maxUsage || coupon.usedCount < coupon.maxUsage)
+    ) {
+      discount =
+        coupon.discountType === "PERCENTAGE"
+          ? Math.round((subtotal * coupon.discountValue) / 100)
+          : Math.round(coupon.discountValue);
+      appliedCoupon = coupon;
     }
 
     const totals = calculateTotals(verifiedItems, discount);
 
-    const order = await prisma.$transaction(async (tx) => {
-      for (const item of verifiedItems) {
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { decrement: item.quantity } },
-        });
-      }
-
-      if (appliedCoupon) {
-        await tx.coupon.update({
-          where: { id: appliedCoupon.id },
-          data: { usedCount: { increment: 1 } },
-        });
-      }
-
-      return tx.order.create({
-        data: {
-          orderNumber: generateOrderNumber(),
-          userId: session.user.id,
-          addressSnapshot: address,
-          gstRequested: Boolean(gstRequested),
-          gstNumber: gstRequested ? gstNumber || null : null,
-          subtotal: totals.subtotal,
-          discount: totals.discount,
-          shippingFee: totals.shippingFee,
-          tax: totals.tax,
-          total: totals.total,
-          couponCode: appliedCoupon?.code || null,
-          paymentMethod: paymentMethod === "RAZORPAY" ? "RAZORPAY" : "COD",
-          paymentStatus: paymentMethod === "RAZORPAY" ? "PAID" : "PENDING",
-          razorpayOrderId: razorpayOrderId || null,
-          razorpayPaymentId: razorpayPaymentId || null,
-          orderStatus: "PLACED",
-          items: {
-            create: verifiedItems,
+    await Promise.all(products.map((p) => p.save()));
+    if (appliedCoupon) {
+      await Coupon.updateOne({ _id: appliedCoupon._id }, { $inc: { usedCount: 1 } });
+    }
+    if (saveAddress) {
+      await User.updateOne(
+        { _id: resolvedUserId },
+        {
+          $push: {
+            addresses: {
+              fullName: address.fullName,
+              phone: address.phone,
+              line1: address.line1,
+              line2: address.line2 || "",
+              city: address.city,
+              state: address.state,
+              postalCode: address.postalCode,
+              country: address.country || "India",
+              isDefault: false,
+            },
           },
-        },
-        include: { items: true },
-      });
+        }
+      );
+    }
+
+    const orderDoc = await Order.create({
+      orderNumber: generateOrderNumber(),
+      userId: resolvedUserId,
+      addressSnapshot: address,
+      gstRequested: Boolean(gstRequested),
+      gstNumber: gstRequested ? gstNumber || null : null,
+      subtotal: totals.subtotal,
+      discount: totals.discount,
+      shippingFee: totals.shippingFee,
+      tax: totals.tax,
+      total: totals.total,
+      couponCode: appliedCoupon?.code || null,
+      paymentMethod: paymentMethod === "RAZORPAY" ? "RAZORPAY" : "COD",
+      paymentStatus: paymentMethod === "RAZORPAY" ? "PAID" : "PENDING",
+      razorpayOrderId: razorpayOrderId || null,
+      razorpayPaymentId: razorpayPaymentId || null,
+      orderStatus: "PLACED",
+      items: verifiedItems,
     });
 
-    try {
-      await sendEmail({
+    const order = orderDoc.toJSON();
+
+    if (session.user.email) {
+      const subjectPrefix = settings?.orderConfirmSubject || "Order Confirmed";
+      sendEmail({
         to: session.user.email,
-        subject: `Order Confirmed #${order.orderNumber} — ATELIER NOIR`,
-        html: orderConfirmationTemplate({
+        subject: `${subjectPrefix} #${order.orderNumber} — ${settings?.brandName || "ATELIER NOIR"}`,
+        html: orderConfirmationTemplate({ order, userName: session.user.name, settings }),
+      }).catch((err) => console.error("Order confirmation email failed:", err));
+    }
+
+    const adminEmail =
+      settings?.adminNotificationEmail || settings?.smtpUser || process.env.SMTP_USER;
+    if (adminEmail) {
+      sendEmail({
+        to: adminEmail,
+        subject: `[New Order] #${order.orderNumber} (₹${Number(order.total).toLocaleString("en-IN")}) — ${settings?.brandName || "ATELIER NOIR"}`,
+        html: adminNewOrderTemplate({
           order,
-          userName: session.user.name,
+          customerName: session.user.name,
+          customerEmail: session.user.email,
+          settings,
         }),
-      });
-    } catch (mailError) {
-      console.error("Order confirmation email failed:", mailError);
+      }).catch((err) => console.error("Admin order alert email failed:", err));
     }
 
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
     console.error("POST /api/orders error:", error);
-    return NextResponse.json({ error: "Failed to place order." }, { status: 500 });
+    return NextResponse.json(
+      { error: error?.message || "Failed to place order." },
+      { status: 500 }
+    );
   }
 }
