@@ -8,6 +8,7 @@ import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { REGEX } from "@/lib/validators";
 
 export default function CartDrawer() {
   const {
@@ -31,7 +32,11 @@ export default function CartDrawer() {
 
   const handleApplyCoupon = async (e) => {
     e.preventDefault();
-    if (!promoCode.trim()) return;
+    const code = promoCode.trim().toUpperCase();
+    if (!REGEX.COUPON.test(code)) {
+      setPromoError("Promo code must be 3–20 alphanumeric characters.");
+      return;
+    }
     setApplying(true);
     setPromoError("");
     try {

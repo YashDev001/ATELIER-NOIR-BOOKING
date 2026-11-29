@@ -13,12 +13,18 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
     }
 
-    const [reviewsDocs, relatedDocs] = await Promise.all([
-      Review.find({ productId: productDoc._id })
+    const approvedFilter = { productId: productDoc._id, status: "APPROVED" };
+
+    const [reviewsDocs, statsAgg, relatedDocs] = await Promise.all([
+      Review.find(approvedFilter)
         .populate("userId", "name image")
         .sort({ createdAt: -1 })
         .limit(20)
         .lean(),
+      Review.aggregate([
+        { $match: approvedFilter },
+        { $group: { _id: "$rating", count: { $sum: 1 } } },
+      ]),
       Product.find({
         category: productDoc.category,
         status: "ACTIVE",
@@ -29,36 +35,50 @@ export async function GET(req, { params }) {
         .lean(),
     ]);
 
+    const ratingDistribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    let totalScore = 0;
+    let totalCount = 0;
+    for (const row of statsAgg) {
+      if (row._id >= 1 && row._id <= 5) {
+        ratingDistribution[row._id] = row.count;
+        totalScore += row._id * row.count;
+        totalCount += row.count;
+      }
+    }
+
     const reviews = reviewsDocs.map((r) => ({
-      ...r,
+      ...JSON.parse(JSON.stringify(r)),
       id: r._id.toString(),
       user: r.userId ? { name: r.userId.name, image: r.userId.image } : null,
     }));
 
-    const reviewCount = reviews.length;
-    const avgRating =
-      reviewCount > 0
-        ? Number((reviews.reduce((s, r) => s + r.rating, 0) / reviewCount).toFixed(1))
-        : 0;
+    const avgRating = totalCount > 0 ? Number((totalScore / totalCount).toFixed(1)) : 0;
 
     const product = {
-      ...productDoc,
+      ...JSON.parse(JSON.stringify(productDoc)),
       id: productDoc._id.toString(),
-      variants: (productDoc.variants || []).map((v) => ({ ...v, id: v._id.toString() })),
+      variants: (productDoc.variants || []).map((v) => ({
+        ...JSON.parse(JSON.stringify(v)),
+        id: v._id.toString(),
+      })),
       reviews,
-      reviewCount,
+      reviewCount: totalCount,
       avgRating,
+      ratingDistribution,
     };
 
     const related = relatedDocs.map((p) => ({
-      ...p,
+      ...JSON.parse(JSON.stringify(p)),
       id: p._id.toString(),
-      variants: (p.variants || []).map((v) => ({ ...v, id: v._id.toString() })),
+      variants: (p.variants || []).map((v) => ({
+        ...JSON.parse(JSON.stringify(v)),
+        id: v._id.toString(),
+      })),
     }));
 
     return NextResponse.json(
       { product, related },
-      { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }
+      { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" } }
     );
   } catch (error) {
     console.error("GET /api/products/[slug] error:", error);

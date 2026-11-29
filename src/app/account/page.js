@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Package, MapPin, User, FileText, RotateCcw, Trash2 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
+import { REGEX } from "@/lib/validators";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
@@ -64,6 +65,14 @@ export default function AccountPage() {
 
   const addAddress = async (e) => {
     e.preventDefault();
+    if (
+      !REGEX.NAME.test(addressForm.fullName.trim()) ||
+      !REGEX.PHONE.test(addressForm.phone.trim()) ||
+      !REGEX.PIN_CODE.test(addressForm.postalCode.trim())
+    ) {
+      setMessage("Please enter a valid name, 10–13 digit phone, and 6-digit PIN code.");
+      return;
+    }
     const res = await fetch("/api/account/profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

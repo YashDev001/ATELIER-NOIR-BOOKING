@@ -62,6 +62,40 @@ const CATEGORIES = [
   },
 ];
 
+const DEFAULT_LOOKBOOK = [
+  {
+    eyebrow: "Editorial Monograph",
+    title: "Architectural Outerwear",
+    subtitle: "Merino wool overcoats & structured silhouettes",
+    link: "/shop?category=OUTERWEAR",
+    imageUrl:
+      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    eyebrow: "",
+    title: "Japanese Selvedge",
+    subtitle: "Shop Denim",
+    link: "/shop?category=DENIM",
+    imageUrl:
+      "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=900&q=80",
+  },
+  {
+    eyebrow: "",
+    title: "Fine-Gauge Knitwear",
+    subtitle: "Shop Sweaters",
+    link: "/shop?category=KNITWEAR",
+    imageUrl:
+      "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=900&q=80",
+  },
+];
+
+const DEFAULT_METRICS = [
+  { value: "480 GSM", label: "Organic Combed Cotton" },
+  { value: "100%", label: "Traceable Merino & Denim" },
+  { value: "14-Day", label: "Effortless Exchanges" },
+  { value: "24h", label: "Express Dispatch" },
+];
+
 function serializeProducts(docs) {
   return docs.map((p) => {
     const plain = JSON.parse(JSON.stringify(p));
@@ -104,20 +138,26 @@ export default async function HomePage() {
           "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=900",
       }));
     }
-    cms = settingsDoc;
+    cms = settingsDoc ? JSON.parse(JSON.stringify(settingsDoc)) : null;
   } catch {
     // Graceful fallback if MongoDB isn't connected yet
   }
 
   const hero = banners[0] || {
-    title: "AUTUMN / WINTER ARCHIVE",
+    title: cms?.heroTitle || "AUTUMN / WINTER ARCHIVE",
     subtitle:
+      cms?.heroSubtitle ||
       "Architectural silhouettes crafted in heavyweight organic cotton and Japanese wool.",
-    ctaText: "Explore Collection",
-    ctaLink: "/shop",
+    ctaText: cms?.heroCtaText || "Explore Collection",
+    ctaLink: cms?.heroCtaLink || "/shop",
     imageUrl:
+      cms?.heroImageUrl ||
       "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1800&q=80",
   };
+
+  const lookbookCards =
+    cms?.lookbookCards?.length === 3 ? cms.lookbookCards : DEFAULT_LOOKBOOK;
+  const metrics = cms?.metrics?.length === 4 ? cms.metrics : DEFAULT_METRICS;
 
   const trustBadges = cms?.trustBadges?.length
     ? cms.trustBadges
@@ -168,22 +208,19 @@ export default async function HomePage() {
             {hero.subtitle}
           </p>
           <div className="mt-7 flex flex-wrap gap-3 sm:mt-9">
-            <Link href={hero.ctaLink}>
-              <Button
-                size="lg"
-                className="bg-[#F5F1E9] text-[#111111] hover:bg-white"
-              >
-                {hero.ctaText}
+            <Link href={hero.ctaLink || "/shop"}>
+              <Button size="lg" className="bg-[#F5F1E9] text-[#111111] hover:bg-white">
+                {hero.ctaText || "Explore Collection"}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
-            <Link href="/shop?category=OUTERWEAR">
+            <Link href={cms?.heroSecondaryCtaLink || "/shop?category=OUTERWEAR"}>
               <Button
                 size="lg"
                 variant="outline"
                 className="border-white/40 bg-transparent text-white hover:border-white hover:bg-white/10"
               >
-                View Outerwear
+                {cms?.heroSecondaryCtaText || "View Outerwear"}
               </Button>
             </Link>
           </div>
@@ -230,152 +267,146 @@ export default async function HomePage() {
       </section>
 
       {/* Featured Collections */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="mb-10 flex items-end justify-between border-b border-[#E5E1DA] pb-5">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#777777]">
-              {cms?.categoryEyebrow || "Featured Collections"}
-            </p>
-            <h2 className="mt-1.5 font-display text-3xl font-semibold text-[#111111] sm:text-4xl">
-              {cms?.categoryTitle || "Curated Departments"}
-            </h2>
-          </div>
-          <Link
-            href="/shop"
-            className="text-xs font-medium uppercase tracking-[0.14em] text-[#111111] underline-offset-4 hover:underline"
-          >
-            View All &rarr;
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-          {categories.map((cat) => (
-            <Link
-              key={cat.slug}
-              href={`/shop?category=${cat.slug}`}
-              className="group relative block aspect-[4/5] w-full overflow-hidden rounded-sm border border-[#E5E1DA] bg-[#EAE5DC]"
-            >
-              <img
-                src={cat.image}
-                alt={cat.name}
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/75 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between border-t border-white/25 pt-3 text-white">
-                <span className="font-display text-lg font-medium tracking-wide sm:text-xl">
-                  {cat.name}
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Promotional Editorial Banners */}
-      <section className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
-          <Link
-            href="/shop?category=OUTERWEAR"
-            className="group relative block h-[280px] w-full overflow-hidden rounded-sm border border-[#E5E1DA] bg-[#111111] sm:h-[360px] md:col-span-7 md:h-[440px]"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80"
-              alt="Outerwear Lookbook"
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-[1.03]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/85 via-[#111111]/20 to-transparent" />
-            <div className="absolute bottom-7 left-7 right-7 text-white">
-              <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#E5E1DA]">
-                Editorial Monograph
-              </span>
-              <h3 className="mt-1.5 font-display text-3xl font-semibold sm:text-4xl">
-                Architectural Outerwear
-              </h3>
-              <p className="mt-1.5 text-xs text-[#E5E1DA]/85 sm:text-sm">
-                Merino wool overcoats &amp; structured silhouettes &rarr;
-              </p>
-            </div>
-          </Link>
-
-          <div className="grid grid-cols-2 gap-5 md:col-span-5 md:grid-cols-1">
-            <Link
-              href="/shop?category=DENIM"
-              className="group relative block h-[170px] w-full overflow-hidden rounded-sm border border-[#E5E1DA] bg-[#111111] sm:h-[210px]"
-            >
-              <img
-                src="https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=900&q=80"
-                alt="Japanese Selvedge Denim"
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-[1.03]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/80 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-5 right-5 text-white">
-                <p className="font-display text-xl font-medium sm:text-2xl">
-                  Japanese Selvedge
-                </p>
-                <p className="mt-0.5 text-[11px] uppercase tracking-[0.14em] text-[#E5E1DA]">
-                  Shop Denim &rarr;
-                </p>
-              </div>
-            </Link>
-
-            <Link
-              href="/shop?category=KNITWEAR"
-              className="group relative block h-[170px] w-full overflow-hidden rounded-sm border border-[#E5E1DA] bg-[#111111] sm:h-[210px]"
-            >
-              <img
-                src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=900&q=80"
-                alt="Fine-Gauge Knitwear"
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-[1.03]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/80 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-5 right-5 text-white">
-                <p className="font-display text-xl font-medium sm:text-2xl">
-                  Fine-Gauge Knitwear
-                </p>
-                <p className="mt-0.5 text-[11px] uppercase tracking-[0.14em] text-[#E5E1DA]">
-                  Shop Sweaters &rarr;
-                </p>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* New Arrivals */}
-      <section className="border-y border-[#E5E1DA] bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {cms?.showCategories !== false && (
+        <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="mb-10 flex items-end justify-between border-b border-[#E5E1DA] pb-5">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#777777]">
-                {cms?.newArrivalsEyebrow || "Fresh Off The Loom"}
+                {cms?.categoryEyebrow || "Featured Collections"}
               </p>
               <h2 className="mt-1.5 font-display text-3xl font-semibold text-[#111111] sm:text-4xl">
-                {cms?.newArrivalsTitle || "New Arrivals"}
+                {cms?.categoryTitle || "Curated Departments"}
               </h2>
             </div>
             <Link
-              href="/shop?sort=newest"
+              href="/shop"
               className="text-xs font-medium uppercase tracking-[0.14em] text-[#111111] underline-offset-4 hover:underline"
             >
-              Shop New &rarr;
+              View All &rarr;
             </Link>
           </div>
 
           <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-            {newArrivals.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {categories.map((cat) => (
+              <Link
+                key={cat.slug}
+                href={`/shop?category=${cat.slug}`}
+                className="group relative block aspect-[4/5] w-full overflow-hidden rounded-sm border border-[#E5E1DA] bg-[#EAE5DC]"
+              >
+                <img
+                  src={cat.image}
+                  alt={cat.name}
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/75 via-transparent to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between border-t border-white/25 pt-3 text-white">
+                  <span className="font-display text-lg font-medium tracking-wide sm:text-xl">
+                    {cat.name}
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
+                </div>
+              </Link>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {/* Promotional Editorial Banners */}
+      {cms?.showLookbook !== false && (
+        <section className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
+            <Link
+              href={lookbookCards[0]?.link || "/shop"}
+              className="group relative block h-[280px] w-full overflow-hidden rounded-sm border border-[#E5E1DA] bg-[#111111] sm:h-[360px] md:col-span-7 md:h-[440px]"
+            >
+              <img
+                src={lookbookCards[0]?.imageUrl || DEFAULT_LOOKBOOK[0].imageUrl}
+                alt={lookbookCards[0]?.title || "Editorial Lookbook"}
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-[1.03]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/85 via-[#111111]/20 to-transparent" />
+              <div className="absolute bottom-7 left-7 right-7 text-white">
+                {lookbookCards[0]?.eyebrow && (
+                  <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#E5E1DA]">
+                    {lookbookCards[0].eyebrow}
+                  </span>
+                )}
+                <h3 className="mt-1.5 font-display text-3xl font-semibold sm:text-4xl">
+                  {lookbookCards[0]?.title}
+                </h3>
+                {lookbookCards[0]?.subtitle && (
+                  <p className="mt-1.5 text-xs text-[#E5E1DA]/85 sm:text-sm">
+                    {lookbookCards[0].subtitle} &rarr;
+                  </p>
+                )}
+              </div>
+            </Link>
+
+            <div className="grid grid-cols-2 gap-5 md:col-span-5 md:grid-cols-1">
+              {[lookbookCards[1], lookbookCards[2]].map((card, i) => (
+                <Link
+                  key={i}
+                  href={card?.link || "/shop"}
+                  className="group relative block h-[170px] w-full overflow-hidden rounded-sm border border-[#E5E1DA] bg-[#111111] sm:h-[210px]"
+                >
+                  <img
+                    src={card?.imageUrl || DEFAULT_LOOKBOOK[i + 1].imageUrl}
+                    alt={card?.title || "Lookbook"}
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/80 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-5 right-5 text-white">
+                    <p className="font-display text-xl font-medium sm:text-2xl">
+                      {card?.title}
+                    </p>
+                    {card?.subtitle && (
+                      <p className="mt-0.5 text-[11px] uppercase tracking-[0.14em] text-[#E5E1DA]">
+                        {card.subtitle} &rarr;
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* New Arrivals */}
+      {cms?.showNewArrivals !== false && (
+        <section className="border-y border-[#E5E1DA] bg-white py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-10 flex items-end justify-between border-b border-[#E5E1DA] pb-5">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#777777]">
+                  {cms?.newArrivalsEyebrow || "Fresh Off The Loom"}
+                </p>
+                <h2 className="mt-1.5 font-display text-3xl font-semibold text-[#111111] sm:text-4xl">
+                  {cms?.newArrivalsTitle || "New Arrivals"}
+                </h2>
+              </div>
+              <Link
+                href="/shop?sort=newest"
+                className="text-xs font-medium uppercase tracking-[0.14em] text-[#111111] underline-offset-4 hover:underline"
+              >
+                Shop New &rarr;
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+              {newArrivals.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Trending Products */}
-      {trending.length > 0 && (
+      {cms?.showTrending !== false && trending.length > 0 && (
         <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="mb-10 flex items-end justify-between border-b border-[#E5E1DA] pb-5">
             <div>
@@ -403,82 +434,64 @@ export default async function HomePage() {
       )}
 
       {/* Atelier Craftsmanship Metrics */}
-      <section className="border-t border-[#E5E1DA] bg-white py-14">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-4 text-center sm:px-6 lg:grid-cols-4 lg:px-8">
-          <div className="border border-[#E5E1DA] bg-[#F5F1E9]/40 p-6">
-            <p className="tabular-nums font-display text-3xl font-semibold text-[#111111]">
-              480 GSM
-            </p>
-            <p className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-[#777777]">
-              Organic Combed Cotton
-            </p>
-          </div>
-          <div className="border border-[#E5E1DA] bg-[#F5F1E9]/40 p-6">
-            <p className="tabular-nums font-display text-3xl font-semibold text-[#111111]">
-              100%
-            </p>
-            <p className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-[#777777]">
-              Traceable Merino &amp; Denim
-            </p>
-          </div>
-          <div className="border border-[#E5E1DA] bg-[#F5F1E9]/40 p-6">
-            <p className="tabular-nums font-display text-3xl font-semibold text-[#111111]">
-              14-Day
-            </p>
-            <p className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-[#777777]">
-              Effortless Exchanges
-            </p>
-          </div>
-          <div className="border border-[#E5E1DA] bg-[#F5F1E9]/40 p-6">
-            <p className="tabular-nums font-display text-3xl font-semibold text-[#111111]">
-              24h
-            </p>
-            <p className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-[#777777]">
-              Express Dispatch
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Client Voices */}
-      <section className="bg-[#111111] py-20 text-[#F5F1E9]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-12 text-center">
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#E5E1DA]/70">
-              {cms?.testimonialsEyebrow || "Client Voices"}
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold text-white sm:text-4xl">
-              {cms?.testimonialsTitle || "Worn by the Discerning"}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {testimonials.map((t, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col justify-between border border-white/15 bg-[#1B1B1B] p-7"
-              >
-                <div>
-                  <div className="mb-5 flex gap-1 text-[#E5E1DA]">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="h-3.5 w-3.5 fill-current" />
-                    ))}
-                  </div>
-                  <p className="font-display text-lg leading-relaxed text-[#F5F1E9]">
-                    &ldquo;{t.quote}&rdquo;
-                  </p>
-                </div>
-                <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#E5E1DA]/65">
-                  {t.author}
+      {cms?.showMetrics !== false && (
+        <section className="border-t border-[#E5E1DA] bg-white py-14">
+          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-4 text-center sm:px-6 lg:grid-cols-4 lg:px-8">
+            {metrics.map((m, idx) => (
+              <div key={idx} className="border border-[#E5E1DA] bg-[#F5F1E9]/40 p-6">
+                <p className="tabular-nums font-display text-3xl font-semibold text-[#111111]">
+                  {m.value}
+                </p>
+                <p className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-[#777777]">
+                  {m.label}
                 </p>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {/* Client Voices */}
+      {cms?.showTestimonials !== false && (
+        <section className="bg-[#111111] py-20 text-[#F5F1E9]">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-12 text-center">
+              <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#E5E1DA]/70">
+                {cms?.testimonialsEyebrow || "Client Voices"}
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-semibold text-white sm:text-4xl">
+                {cms?.testimonialsTitle || "Worn by the Discerning"}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {testimonials.map((t, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col justify-between border border-white/15 bg-[#1B1B1B] p-7"
+                >
+                  <div>
+                    <div className="mb-5 flex gap-1 text-[#E5E1DA]">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                      ))}
+                    </div>
+                    <p className="font-display text-lg leading-relaxed text-[#F5F1E9]">
+                      &ldquo;{t.quote}&rdquo;
+                    </p>
+                  </div>
+                  <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#E5E1DA]/65">
+                    {t.author}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* VIP Newsletter */}
-      <NewsletterBanner />
+      {cms?.showNewsletter !== false && <NewsletterBanner cms={cms} />}
     </div>
   );
 }

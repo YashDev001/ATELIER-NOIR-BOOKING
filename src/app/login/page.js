@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { MailCheck, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { REGEX, validateField } from "@/lib/validators";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -23,15 +24,27 @@ function LoginForm() {
     justRegistered ? "Account verified. Sign in with your email, password, and OTP." : ""
   );
   const [loading, setLoading] = useState(false);
+  const [cms, setCms] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings) setCms(d.settings);
+      })
+      .catch(() => {});
+  }, []);
 
   const validateCredentials = () => {
     const errs = {};
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errs.email = "Please enter a valid email address.";
-    }
-    if (!password || password.length < 6) {
-      errs.password = "Password must be at least 6 characters.";
-    }
+    const emailErr = validateField(email, REGEX.EMAIL, "Please enter a valid email address.");
+    if (emailErr) errs.email = emailErr;
+    const passErr = validateField(
+      password,
+      REGEX.PASSWORD,
+      "Password must be at least 6 characters."
+    );
+    if (passErr) errs.password = passErr;
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -63,8 +76,8 @@ function LoginForm() {
 
   const handleVerifyLogin = async (e) => {
     e.preventDefault();
-    if (otp.trim().length < 6) {
-      setError("Please enter the 6-digit verification code.");
+    if (!REGEX.OTP.test(otp.trim())) {
+      setError("Please enter a valid 6-digit verification code.");
       return;
     }
 
@@ -98,8 +111,11 @@ function LoginForm() {
         {/* Left: Editorial Campaign Image */}
         <div className="relative hidden overflow-hidden bg-[#111111] lg:col-span-6 lg:block">
           <img
-            src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1400&q=85"
-            alt="ATELIER NOIR Editorial Campaign"
+            src={
+              cms?.authLoginImageUrl ||
+              "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1400&q=85"
+            }
+            alt={`${cms?.brandName || "ATELIER NOIR"} Editorial Campaign`}
             className="absolute inset-0 h-full w-full object-cover opacity-80"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/90 via-[#111111]/30 to-[#111111]/20" />
@@ -109,13 +125,13 @@ function LoginForm() {
                 Maison Privée
               </p>
               <h2 className="mt-2 font-display text-3xl font-semibold tracking-[0.2em] text-white">
-                ATELIER NOIR
+                {cms?.brandName || "ATELIER NOIR"}
               </h2>
             </div>
 
             <div className="max-w-md">
               <p className="font-display text-4xl font-normal italic leading-tight text-white">
-                Redefining Modern Luxury.
+                {cms?.brandTagline || "Redefining Modern Luxury."}
               </p>
               <p className="mt-4 text-xs leading-relaxed text-[#E5E1DA]/80">
                 Access your private wardrobe archive, saved silhouettes, and express atelier

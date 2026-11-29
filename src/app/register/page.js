@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MailCheck, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { REGEX, validateField } from "@/lib/validators";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -17,16 +18,44 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
+  const [cms, setCms] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings) setCms(d.settings);
+      })
+      .catch(() => {});
+  }, []);
 
   const validateForm = () => {
     const errs = {};
-    if (!form.name.trim()) errs.name = "Full name is required.";
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      errs.email = "Please enter a valid email address.";
+    const nameErr = validateField(
+      form.name,
+      REGEX.NAME,
+      "Full name must be 2–60 letters without numbers."
+    );
+    if (nameErr) errs.name = nameErr;
+
+    const emailErr = validateField(
+      form.email,
+      REGEX.EMAIL,
+      "Please enter a valid email address."
+    );
+    if (emailErr) errs.email = emailErr;
+
+    if (form.phone?.trim() && !REGEX.PHONE.test(form.phone.trim())) {
+      errs.phone = "Enter a valid 10–13 digit phone number.";
     }
-    if (!form.password || form.password.length < 6) {
-      errs.password = "Password must be at least 6 characters.";
-    }
+
+    const passErr = validateField(
+      form.password,
+      REGEX.PASSWORD,
+      "Password must be at least 6 characters."
+    );
+    if (passErr) errs.password = passErr;
+
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -83,8 +112,11 @@ export default function RegisterPage() {
         {/* Left: Editorial Campaign Image */}
         <div className="relative hidden overflow-hidden bg-[#111111] lg:col-span-6 lg:block">
           <img
-            src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1400&q=85"
-            alt="ATELIER NOIR Collection"
+            src={
+              cms?.authRegisterImageUrl ||
+              "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1400&q=85"
+            }
+            alt={`${cms?.brandName || "ATELIER NOIR"} Collection`}
             className="absolute inset-0 h-full w-full object-cover opacity-80"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/90 via-[#111111]/30 to-[#111111]/20" />
@@ -94,13 +126,13 @@ export default function RegisterPage() {
                 Client Membership
               </p>
               <h2 className="mt-2 font-display text-3xl font-semibold tracking-[0.2em] text-white">
-                ATELIER NOIR
+                {cms?.brandName || "ATELIER NOIR"}
               </h2>
             </div>
 
             <div className="max-w-md">
               <p className="font-display text-4xl font-normal italic leading-tight text-white">
-                Redefining Modern Luxury.
+                {cms?.brandTagline || "Redefining Modern Luxury."}
               </p>
               <p className="mt-4 text-xs leading-relaxed text-[#E5E1DA]/80">
                 Join our private registry for early seasonal drop invitations, bespoke sizing
@@ -187,9 +219,16 @@ export default function RegisterPage() {
                   </label>
                   <Input
                     value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    onChange={(e) => {
+                      setForm({ ...form, phone: e.target.value });
+                      if (fieldErrors.phone) setFieldErrors({ ...fieldErrors, phone: "" });
+                    }}
                     placeholder="+91 98765 43210"
+                    className={fieldErrors.phone ? "border-[#B91C1C]" : ""}
                   />
+                  {fieldErrors.phone && (
+                    <p className="mt-1 text-[11px] text-[#B91C1C]">{fieldErrors.phone}</p>
+                  )}
                 </div>
 
                 <div>

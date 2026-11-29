@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input, Textarea } from "@/components/ui/Input";
 import ProductCard from "@/components/store/ProductCard";
+import ProductReviewsSection from "@/components/store/ProductReviewsSection";
 import SizeGuideModal from "@/components/store/SizeGuideModal";
 
 export default function ProductDetailPage() {
@@ -405,92 +406,7 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Reviews */}
-      <section className="mt-16 border-t border-[#E5E1DA] pt-12">
-        <h2 className="font-display text-3xl font-semibold text-[#111111]">Client Reviews</h2>
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-7">
-            {product.reviews.length === 0 ? (
-              <p className="text-sm text-[#6B7280]">
-                No reviews yet. Be the first to review this piece.
-              </p>
-            ) : (
-              product.reviews.map((r) => (
-                <div
-                  key={r.id}
-                  className="rounded-xl border border-[#E5E7EB] bg-white p-5"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex gap-1">
-                      {[...Array(r.rating)].map((_, i) => (
-                        <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                      ))}
-                    </div>
-                    <span className="text-xs text-[#9CA3AF]">
-                      {new Date(r.createdAt).toLocaleDateString("en-IN")}
-                    </span>
-                  </div>
-                  {r.title && (
-                    <p className="mt-2 text-sm font-semibold text-[#111827]">{r.title}</p>
-                  )}
-                  <p className="mt-1 text-sm text-[#4B5563]">{r.comment}</p>
-                  <p className="mt-2 text-xs font-medium text-[#6B7280]">
-                    — {r.user?.name || "Verified Buyer"}
-                  </p>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 lg:col-span-5">
-            <h3 className="text-sm font-semibold text-[#111827]">Write a Review</h3>
-            {session?.user ? (
-              <form onSubmit={handleReviewSubmit} className="mt-4 space-y-4">
-                <div className="flex items-center gap-1.5">
-                  {[1, 2, 3, 4, 5].map((num) => (
-                    <button
-                      type="button"
-                      key={num}
-                      onClick={() => setRating(num)}
-                      className="p-0.5"
-                    >
-                      <Star
-                        className={`h-5 w-5 ${
-                          num <= rating
-                            ? "fill-amber-400 text-amber-400"
-                            : "text-[#D1D5DB]"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-                <Input
-                  value={reviewTitle}
-                  onChange={(e) => setReviewTitle(e.target.value)}
-                  placeholder="Headline (optional)"
-                />
-                <Textarea
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Share your thoughts on fit, fabric, and finish..."
-                  required
-                />
-                <Button type="submit" variant="brand" className="w-full">
-                  Submit Review
-                </Button>
-                {reviewMsg && <p className="text-xs text-[#4B5563]">{reviewMsg}</p>}
-              </form>
-            ) : (
-              <p className="mt-3 text-sm text-[#6B7280]">
-                Please{" "}
-                <a href="/login" className="font-medium text-[#111111] underline underline-offset-4">
-                  sign in
-                </a>{" "}
-                to leave a review.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
+      <ProductReviewsSection productId={product.id} productName={product.name} />
 
       {/* Related Products */}
       {related.length > 0 && (

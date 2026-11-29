@@ -28,6 +28,7 @@ const DEFAULT_NAV_LINKS = [
   { href: "/shop?category=DENIM", label: "Denim" },
   { href: "/shop?category=FOOTWEAR", label: "Footwear" },
   { href: "/shop?category=ACCESSORIES", label: "Accessories" },
+  { href: "/gallery", label: "Gallery" },
 ];
 
 export default function Navbar() {
@@ -57,6 +58,7 @@ export default function Navbar() {
               href: `/shop?category=${encodeURIComponent(c.slug)}`,
               label: c.name,
             })),
+            { href: "/gallery", label: "Gallery" },
           ]);
         }
       })
@@ -93,9 +95,16 @@ export default function Navbar() {
 
             <Link
               href="/"
-              className="whitespace-nowrap font-display text-xl font-semibold tracking-[0.22em] text-[#111111] sm:text-2xl"
+              className="flex items-center gap-2.5 whitespace-nowrap font-display text-xl font-semibold tracking-[0.22em] text-[#111111] sm:text-2xl"
             >
-              {cms?.brandName || "ATELIER NOIR"}
+              {cms?.brandLogoUrl ? (
+                <img
+                  src={cms.brandLogoUrl}
+                  alt={cms?.brandName || "ATELIER NOIR"}
+                  className="h-8 w-auto max-w-[140px] object-contain"
+                />
+              ) : null}
+              <span>{cms?.brandName || "ATELIER NOIR"}</span>
             </Link>
           </div>
 
@@ -261,7 +270,7 @@ export default function Navbar() {
 
               <div className="border-t border-[#E5E1DA] bg-[#F5F1E9]/50 p-4">
                 <p className="font-display text-sm italic text-[#777777]">
-                  Redefining Modern Luxury.
+                  {cms?.brandTagline || "Redefining Modern Luxury."}
                 </p>
               </div>
             </motion.div>

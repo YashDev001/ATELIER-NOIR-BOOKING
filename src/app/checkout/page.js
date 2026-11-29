@@ -9,6 +9,7 @@ import { useCart } from "@/context/CartContext";
 import { calculateTotals, formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { REGEX } from "@/lib/validators";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -58,13 +59,27 @@ export default function CheckoutPage() {
   const validateForm = () => {
     const errs = {};
     const address = getActiveAddress();
-    if (!address?.fullName?.trim()) errs.fullName = "Full name is required";
-    if (!address?.phone?.trim()) errs.phone = "Phone number is required";
-    if (!address?.line1?.trim()) errs.line1 = "Street address is required";
-    if (!address?.city?.trim()) errs.city = "City is required";
-    if (!address?.state?.trim()) errs.state = "State is required";
-    if (!address?.postalCode?.trim()) errs.postalCode = "PIN code is required";
-    if (gstRequested && !gstNumber.trim()) errs.gstNumber = "GSTIN is required";
+    if (!REGEX.NAME.test((address?.fullName || "").trim())) {
+      errs.fullName = "Enter a valid full name (letters only, 2–60 chars)";
+    }
+    if (!REGEX.PHONE.test((address?.phone || "").trim())) {
+      errs.phone = "Enter a valid 10–13 digit phone number";
+    }
+    if (!REGEX.ADDRESS_LINE.test((address?.line1 || "").trim())) {
+      errs.line1 = "Enter a valid street address (min 4 characters)";
+    }
+    if (!REGEX.CITY_STATE.test((address?.city || "").trim())) {
+      errs.city = "Enter a valid city name";
+    }
+    if (!REGEX.CITY_STATE.test((address?.state || "").trim())) {
+      errs.state = "Enter a valid state name";
+    }
+    if (!REGEX.PIN_CODE.test((address?.postalCode || "").trim())) {
+      errs.postalCode = "PIN code must be exactly 6 digits";
+    }
+    if (gstRequested && !REGEX.GSTIN.test((gstNumber || "").trim().toUpperCase())) {
+      errs.gstNumber = "Enter a valid 15-character GSTIN (e.g. 27ABCDE1234F1Z5)";
+    }
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
   };
