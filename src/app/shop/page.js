@@ -8,7 +8,16 @@ import ProductCard from "@/components/store/ProductCard";
 import { Input, Select } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
-const CATEGORIES = ["ALL", "MEN", "WOMEN", "STREETWEAR", "ACCESSORIES"];
+const DEFAULT_CATEGORIES = [
+  { slug: "MEN", name: "Menswear" },
+  { slug: "WOMEN", name: "Womenswear" },
+  { slug: "STREETWEAR", name: "Streetwear" },
+  { slug: "OUTERWEAR", name: "Outerwear" },
+  { slug: "KNITWEAR", name: "Knitwear" },
+  { slug: "DENIM", name: "Denim" },
+  { slug: "FOOTWEAR", name: "Footwear" },
+  { slug: "ACCESSORIES", name: "Accessories" },
+];
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 const COLORS = [
   { name: "Black", hex: "#111111" },
@@ -20,6 +29,7 @@ const COLORS = [
 ];
 
 function FilterPanel({
+  categories,
   category,
   setCategory,
   size,
@@ -37,17 +47,27 @@ function FilterPanel({
           Category
         </h3>
         <div className="flex flex-col gap-1.5">
-          {CATEGORIES.map((cat) => (
+          <button
+            onClick={() => setCategory("ALL")}
+            className={`rounded-lg px-3 py-1.5 text-left text-sm transition ${
+              category === "ALL"
+                ? "bg-[#EEF2FF] font-semibold text-[#4F46E5]"
+                : "text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]"
+            }`}
+          >
+            All Categories
+          </button>
+          {categories.map((cat) => (
             <button
-              key={cat}
-              onClick={() => setCategory(cat)}
+              key={cat.slug}
+              onClick={() => setCategory(cat.slug)}
               className={`rounded-lg px-3 py-1.5 text-left text-sm transition ${
-                category === cat
+                category === cat.slug
                   ? "bg-[#EEF2FF] font-semibold text-[#4F46E5]"
                   : "text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]"
               }`}
             >
-              {cat === "ALL" ? "All Categories" : cat}
+              {cat.name}
             </button>
           ))}
         </div>
@@ -128,6 +148,7 @@ function ShopContent() {
   const initialSearch = searchParams.get("search") || "";
 
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState(initialCategory);
   const [size, setSize] = useState("");
@@ -136,6 +157,15 @@ function ShopContent() {
   const [sort, setSort] = useState("newest");
   const [search, setSearch] = useState(initialSearch);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/categories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.categories?.length) setCategories(d.categories);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setCategory(searchParams.get("category") || "ALL");
@@ -232,6 +262,7 @@ function ShopContent() {
         <aside className="hidden w-64 shrink-0 lg:block">
           <div className="sticky top-24 rounded-xl border border-[#E5E7EB] bg-white p-5">
             <FilterPanel
+              categories={categories}
               category={category}
               setCategory={setCategory}
               size={size}
@@ -245,16 +276,68 @@ function ShopContent() {
           </div>
         </aside>
 
-        {/* Product Grid: 1 col mobile, 2 cols tablet, 4 cols desktop */}
+        {/* Product Grid: 2 cols mobile/tablet, 4 cols desktop */}
         <div className="flex-1">
+          {/* Active Filter Chips */}
+          {(category !== "ALL" || size || color || maxPrice < 15000 || search.trim()) && (
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              {category !== "ALL" && (
+                <button
+                  onClick={() => setCategory("ALL")}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                >
+                  Category: {category} <X className="h-3 w-3" />
+                </button>
+              )}
+              {size && (
+                <button
+                  onClick={() => setSize("")}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                >
+                  Size: {size} <X className="h-3 w-3" />
+                </button>
+              )}
+              {color && (
+                <button
+                  onClick={() => setColor("")}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                >
+                  Color: {color} <X className="h-3 w-3" />
+                </button>
+              )}
+              {maxPrice < 15000 && (
+                <button
+                  onClick={() => setMaxPrice(15000)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                >
+                  Under ₹{maxPrice.toLocaleString("en-IN")} <X className="h-3 w-3" />
+                </button>
+              )}
+              {search.trim() && (
+                <button
+                  onClick={() => setSearch("")}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                >
+                  &ldquo;{search}&rdquo; <X className="h-3 w-3" />
+                </button>
+              )}
+              <button
+                onClick={clearFilters}
+                className="text-xs font-semibold text-[#64748B] underline hover:text-[#0F172A]"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
           {loading ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
               {[...Array(8)].map((_, idx) => (
                 <div
                   key={idx}
                   className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-3"
                 >
-                  <div className="aspect-[3/4] animate-pulse rounded-lg bg-[#E5E7EB]" />
+                  <div className="aspect-[4/5] animate-pulse rounded-lg bg-[#E5E7EB]" />
                   <div className="mt-3 h-4 w-2/3 animate-pulse rounded bg-[#E5E7EB]" />
                   <div className="mt-2 h-4 w-1/3 animate-pulse rounded bg-[#E5E7EB]" />
                 </div>
@@ -273,7 +356,7 @@ function ShopContent() {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
               {products.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
@@ -311,6 +394,7 @@ function ShopContent() {
               </div>
               <div className="flex-1 overflow-y-auto p-5">
                 <FilterPanel
+                  categories={categories}
                   category={category}
                   setCategory={setCategory}
                   size={size}

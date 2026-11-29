@@ -66,7 +66,7 @@ export default function ProductDetailPage() {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          <div className="aspect-[3/4] animate-pulse rounded-xl bg-[#E5E7EB] lg:col-span-7" />
+          <div className="aspect-[4/5] animate-pulse rounded-xl bg-[#E5E7EB] lg:col-span-7" />
           <div className="space-y-4 lg:col-span-5">
             <div className="h-8 w-3/4 animate-pulse rounded bg-[#E5E7EB]" />
             <div className="h-6 w-1/3 animate-pulse rounded bg-[#E5E7EB]" />
@@ -161,7 +161,23 @@ export default function ProductDetailPage() {
   const inStock = activeVariant && activeVariant.stock > 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-6 pb-28 sm:px-6 sm:py-10 lg:px-8 lg:pb-12">
+      {/* Breadcrumb */}
+      <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+        <a href="/" className="hover:text-[#0F172A]">Home</a>
+        <span>/</span>
+        <a href="/shop" className="hover:text-[#0F172A]">Shop</a>
+        <span>/</span>
+        <a
+          href={`/shop?category=${encodeURIComponent(product.category)}`}
+          className="hover:text-[#0F172A]"
+        >
+          {product.category}
+        </a>
+        <span>/</span>
+        <span className="truncate font-medium text-[#0F172A]">{product.name}</span>
+      </nav>
+
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         {/* Left: Image Gallery */}
         <div className="flex flex-col-reverse gap-4 lg:col-span-7 lg:flex-row">
@@ -181,11 +197,11 @@ export default function ProductDetailPage() {
             ))}
           </div>
 
-          <div className="group relative aspect-[3/4] flex-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F3F4F6]">
+          <div className="group relative aspect-[4/5] flex-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F3F4F6]">
             <img
               src={product.images[activeImage] || product.images[0]}
               alt={product.name}
-              className="h-full w-full cursor-zoom-in object-cover transition-transform duration-500 group-hover:scale-110"
+              className="absolute inset-0 h-full w-full cursor-zoom-in object-cover transition-transform duration-500 group-hover:scale-110"
             />
           </div>
         </div>
@@ -480,13 +496,41 @@ export default function ProductDetailPage() {
       {related.length > 0 && (
         <section className="mt-16 border-t border-[#E5E7EB] pt-12">
           <h2 className="mb-6 text-2xl font-bold text-[#111827]">You May Also Like</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
             {related.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
           </div>
         </section>
       )}
+
+      {/* Mobile Sticky Bottom Action Bar */}
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-[#E5E7EB] bg-white/95 px-4 py-3 shadow-lg backdrop-blur-md lg:hidden">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-medium text-[#6B7280]">{product.name}</p>
+          <p className="tabular-nums text-base font-bold text-[#111827]">
+            {formatPrice(product.price)}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            onClick={() => handleAddToCart(true)}
+            disabled={!inStock}
+            size="sm"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            {inStock ? "Add" : "Out"}
+          </Button>
+          <Button
+            variant="brand"
+            size="sm"
+            onClick={handleBuyNow}
+            disabled={!inStock}
+          >
+            Buy Now
+          </Button>
+        </div>
+      </div>
 
       <SizeGuideModal open={sizeGuideOpen} onClose={() => setSizeGuideOpen(false)} />
     </div>

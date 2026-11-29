@@ -173,19 +173,22 @@ export default function AccountPage() {
                   {/* Live Order Tracking Timeline */}
                   {order.orderStatus !== "CANCELLED" && (
                     <div className="my-6">
-                      <div className="grid grid-cols-5 gap-2">
+                      <div className="flex flex-col gap-2.5 sm:grid sm:grid-cols-5 sm:gap-2">
                         {TRACKING_STEPS.map((step, i) => {
                           const completed = i <= stepIdx;
                           return (
-                            <div key={step} className="flex flex-col items-center text-center">
+                            <div
+                              key={step}
+                              className="flex items-center gap-3 sm:flex-col sm:items-center sm:gap-0 sm:text-center"
+                            >
                               <div
-                                className={`h-2 w-full ${
-                                  completed ? "bg-black" : "bg-neutral-200"
+                                className={`h-2.5 w-2.5 shrink-0 rounded-full sm:h-2 sm:w-full sm:rounded-none ${
+                                  completed ? "bg-[#4F46E5]" : "bg-[#E5E7EB]"
                                 }`}
                               />
                               <span
-                                className={`mt-2 text-[10px] font-medium uppercase tracking-wider ${
-                                  completed ? "text-black" : "text-neutral-400"
+                                className={`text-xs font-medium uppercase tracking-wider sm:mt-2 sm:text-[10px] ${
+                                  completed ? "font-semibold text-[#111827]" : "text-[#9CA3AF]"
                                 }`}
                               >
                                 {step.replace(/_/g, " ")}
@@ -297,7 +300,7 @@ export default function AccountPage() {
               onChange={(e) => setAddressForm({ ...addressForm, line1: e.target.value })}
               required
             />
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Input
                 placeholder="City"
                 value={addressForm.city}

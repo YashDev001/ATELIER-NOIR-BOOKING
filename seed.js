@@ -3,7 +3,6 @@ const path = require("path");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
-// Load .env manually if MONGODB_URI is not already in env
 if (!process.env.MONGODB_URI) {
   const envPath = path.join(__dirname, ".env");
   if (fs.existsSync(envPath)) {
@@ -164,6 +163,7 @@ async function main() {
         smtpUser: "",
         smtpPass: "",
         smtpFrom: "ATELIER NOIR <noreply@ateliernoir.com>",
+        adminNotificationEmail: "",
         welcomeEmailSubject: "Welcome to ATELIER NOIR",
         welcomeEmailBody:
           "Thank you for joining ATELIER NOIR. Your account is now active, giving you early access to seasonal archives, saved wishlists, and effortless order tracking.",
@@ -179,7 +179,75 @@ async function main() {
     { upsert: true }
   );
 
-  // 4. Hero Banners
+  // 4. 8 Curated Categories
+  const defaultCategories = [
+    {
+      name: "Menswear",
+      slug: "MEN",
+      image: "https://images.unsplash.com/photo-1507680434567-5739c80be1ac?auto=format&fit=crop&w=900&q=80",
+      isActive: true,
+      sortOrder: 1,
+    },
+    {
+      name: "Womenswear",
+      slug: "WOMEN",
+      image: "https://images.unsplash.com/photo-1483985988635-76728399384a?auto=format&fit=crop&w=900&q=80",
+      isActive: true,
+      sortOrder: 2,
+    },
+    {
+      name: "Streetwear",
+      slug: "STREETWEAR",
+      image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=900&q=80",
+      isActive: true,
+      sortOrder: 3,
+    },
+    {
+      name: "Outerwear",
+      slug: "OUTERWEAR",
+      image: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=80",
+      isActive: true,
+      sortOrder: 4,
+    },
+    {
+      name: "Knitwear",
+      slug: "KNITWEAR",
+      image: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=900&q=80",
+      isActive: true,
+      sortOrder: 5,
+    },
+    {
+      name: "Denim",
+      slug: "DENIM",
+      image: "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=900&q=80",
+      isActive: true,
+      sortOrder: 6,
+    },
+    {
+      name: "Footwear",
+      slug: "FOOTWEAR",
+      image: "https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=900&q=80",
+      isActive: true,
+      sortOrder: 7,
+    },
+    {
+      name: "Accessories",
+      slug: "ACCESSORIES",
+      image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=900&q=80",
+      isActive: true,
+      sortOrder: 8,
+    },
+  ];
+
+  for (const cat of defaultCategories) {
+    await db.collection("categories").updateOne(
+      { slug: cat.slug },
+      { $setOnInsert: { ...cat, createdAt: new Date(), updatedAt: new Date() } },
+      { upsert: true }
+    );
+  }
+
+  // 5. Hero Banners
   const bannerCount = await db.collection("herobanners").countDocuments();
   if (bannerCount === 0) {
     await db.collection("herobanners").insertMany([
@@ -206,7 +274,7 @@ async function main() {
     ]);
   }
 
-  // 5. Products
+  // 6. 16 Curated Fashion Products
   const products = [
     {
       name: "Heavyweight Boxy Atelier Hoodie",
@@ -240,7 +308,7 @@ async function main() {
         "Structured longline overcoat with sharp peak lapels, horn buttons, and satin viscose lining for effortless winter layering.",
       fabric: "80% Merino Wool, 20% Recycled Polyamide",
       careInstructions: "Dry clean only. Steam lightly to remove creases.",
-      category: "MEN",
+      category: "OUTERWEAR",
       price: 8999,
       compareAtPrice: 11499,
       status: "ACTIVE",
@@ -389,6 +457,185 @@ async function main() {
         { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Tortoise", colorHex: "#5C3A21", sku: "AN-SUN-TRT-OS", stock: 18 },
       ],
     },
+    {
+      name: "Chunky Ribbed Merino Crewneck",
+      slug: "chunky-ribbed-merino-crewneck",
+      description:
+        "Luxurious 5-gauge fisherman rib sweater spun from extra-fine Australian merino wool with raglan sleeves.",
+      fabric: "100% Extra-Fine Merino Wool",
+      careInstructions: "Hand wash cold flat dry. Do not wring.",
+      category: "KNITWEAR",
+      price: 4599,
+      compareAtPrice: 5499,
+      status: "ACTIVE",
+      isTrending: true,
+      isFeatured: true,
+      images: [
+        "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=1000&q=80",
+      ],
+      variants: [
+        { _id: new mongoose.Types.ObjectId(), size: "S", colorName: "Oatmeal", colorHex: "#E2D9C8", sku: "AN-KNT-OAT-S", stock: 10 },
+        { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Oatmeal", colorHex: "#E2D9C8", sku: "AN-KNT-OAT-M", stock: 14 },
+        { _id: new mongoose.Types.ObjectId(), size: "L", colorName: "Charcoal", colorHex: "#2D2D2D", sku: "AN-KNT-CHR-L", stock: 9 },
+      ],
+    },
+    {
+      name: "Cashmere-Blend Mockneck Pullover",
+      slug: "cashmere-blend-mockneck-pullover",
+      description:
+        "Featherlight fine-knit mockneck designed to layer cleanly beneath blazers and tailored overcoats.",
+      fabric: "70% Merino Wool, 30% Cashmere",
+      careInstructions: "Dry clean or cold wool wash.",
+      category: "KNITWEAR",
+      price: 5299,
+      compareAtPrice: 6499,
+      status: "ACTIVE",
+      isTrending: false,
+      isFeatured: true,
+      images: [
+        "https://images.unsplash.com/photo-1614975059251-992f11792b9f?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=1000&q=80",
+      ],
+      variants: [
+        { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Espresso", colorHex: "#3C2A21", sku: "AN-MCK-ESP-M", stock: 11 },
+        { _id: new mongoose.Types.ObjectId(), size: "L", colorName: "Noir", colorHex: "#111111", sku: "AN-MCK-NOR-L", stock: 7 },
+      ],
+    },
+    {
+      name: "14oz Japanese Selvedge Straight Jean",
+      slug: "14oz-japanese-selvedge-straight-jean",
+      description:
+        "Unwashed rope-dyed indigo denim woven on vintage shuttle looms in Okayama with custom copper rivets.",
+      fabric: "100% Cotton Okayama Selvedge Denim (14 oz)",
+      careInstructions: "Wash sparingly in cold water inside out.",
+      category: "DENIM",
+      price: 4299,
+      compareAtPrice: 4999,
+      status: "ACTIVE",
+      isTrending: true,
+      isFeatured: true,
+      images: [
+        "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1000&q=80",
+      ],
+      variants: [
+        { _id: new mongoose.Types.ObjectId(), size: "S", colorName: "Raw Indigo", colorHex: "#1E293B", sku: "AN-DNM-IND-30", stock: 12 },
+        { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Raw Indigo", colorHex: "#1E293B", sku: "AN-DNM-IND-32", stock: 18 },
+        { _id: new mongoose.Types.ObjectId(), size: "L", colorName: "Washed Black", colorHex: "#18181B", sku: "AN-DNM-BLK-34", stock: 9 },
+      ],
+    },
+    {
+      name: "Cropped Boxy Denim Trucker Jacket",
+      slug: "cropped-boxy-denim-trucker-jacket",
+      description:
+        "Modern cropped silhouette in stone-washed 13oz cotton denim with matte black shank buttons.",
+      fabric: "100% Organic Cotton Denim (13 oz)",
+      careInstructions: "Machine wash cold. Hang dry.",
+      category: "DENIM",
+      price: 4799,
+      compareAtPrice: 5799,
+      status: "ACTIVE",
+      isTrending: false,
+      isFeatured: false,
+      images: [
+        "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1551537482-f2075a1d41f2?auto=format&fit=crop&w=1000&q=80",
+      ],
+      variants: [
+        { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Vintage Slate", colorHex: "#475569", sku: "AN-JKT-SLT-M", stock: 8 },
+        { _id: new mongoose.Types.ObjectId(), size: "L", colorName: "Vintage Slate", colorHex: "#475569", sku: "AN-JKT-SLT-L", stock: 6 },
+      ],
+    },
+    {
+      name: "Minimalist Nappa Leather Sneaker",
+      slug: "minimalist-nappa-leather-sneaker",
+      description:
+        "Hand-stitched low-top court sneaker crafted from supple Italian nappa leather on a Margom cup sole.",
+      fabric: "100% Italian Nappa Calfskin, Rubber Outsole",
+      careInstructions: "Wipe with damp cloth. Use cedar shoe trees.",
+      category: "FOOTWEAR",
+      price: 6499,
+      compareAtPrice: 7999,
+      status: "ACTIVE",
+      isTrending: true,
+      isFeatured: true,
+      images: [
+        "https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=1000&q=80",
+      ],
+      variants: [
+        { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Optic White", colorHex: "#FAFAFA", sku: "AN-SNK-WHT-41", stock: 10 },
+        { _id: new mongoose.Types.ObjectId(), size: "L", colorName: "Optic White", colorHex: "#FAFAFA", sku: "AN-SNK-WHT-42", stock: 12 },
+        { _id: new mongoose.Types.ObjectId(), size: "XL", colorName: "Noir", colorHex: "#111111", sku: "AN-SNK-NOR-43", stock: 7 },
+      ],
+    },
+    {
+      name: "Goodyear-Welted Chelsea Boot",
+      slug: "goodyear-welted-chelsea-boot",
+      description:
+        "Sleek almond-toe Chelsea boot in waxed calfskin with elasticated side gussets and stacked leather heel.",
+      fabric: "100% Box Calfskin Leather, Leather & Vibram Sole",
+      careInstructions: "Apply neutral shoe cream regularly.",
+      category: "FOOTWEAR",
+      price: 8499,
+      compareAtPrice: 9999,
+      status: "ACTIVE",
+      isTrending: false,
+      isFeatured: true,
+      images: [
+        "https://images.unsplash.com/photo-1638247025967-b4e38f787b76?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?auto=format&fit=crop&w=1000&q=80",
+      ],
+      variants: [
+        { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Obsidian", colorHex: "#111111", sku: "AN-BOT-BLK-41", stock: 6 },
+        { _id: new mongoose.Types.ObjectId(), size: "L", colorName: "Obsidian", colorHex: "#111111", sku: "AN-BOT-BLK-42", stock: 8 },
+      ],
+    },
+    {
+      name: "Technical Matte Puffer Jacket",
+      slug: "technical-matte-puffer-jacket",
+      description:
+        "Water-repellent Japanese ripstop shell insulated with ethically sourced recycled down and storm cuffs.",
+      fabric: "100% Recycled Nylon Ripstop, 700-Fill Recycled Down",
+      careInstructions: "Gentle cold wash with down detergent. Tumble dry low with tennis balls.",
+      category: "OUTERWEAR",
+      price: 7499,
+      compareAtPrice: 8999,
+      status: "ACTIVE",
+      isTrending: true,
+      isFeatured: true,
+      images: [
+        "https://images.unsplash.com/photo-1544923246-77307dd654cb?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=1000&q=80",
+      ],
+      variants: [
+        { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Matte Black", colorHex: "#111111", sku: "AN-PUF-BLK-M", stock: 11 },
+        { _id: new mongoose.Types.ObjectId(), size: "L", colorName: "Matte Black", colorHex: "#111111", sku: "AN-PUF-BLK-L", stock: 9 },
+      ],
+    },
+    {
+      name: "Structured Linen Relaxed Blazer",
+      slug: "structured-linen-relaxed-blazer",
+      description:
+        "Unstructured single-breasted blazer tailored in breathable Belgian linen with half-canvas chest construction.",
+      fabric: "100% Belgian Flax Linen",
+      careInstructions: "Dry clean only.",
+      category: "MEN",
+      price: 6999,
+      compareAtPrice: 8499,
+      status: "ACTIVE",
+      isTrending: false,
+      isFeatured: true,
+      images: [
+        "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=1000&q=80",
+      ],
+      variants: [
+        { _id: new mongoose.Types.ObjectId(), size: "M", colorName: "Sandstone", colorHex: "#D6C6B2", sku: "AN-BLZ-SND-M", stock: 7 },
+        { _id: new mongoose.Types.ObjectId(), size: "L", colorName: "Navy", colorHex: "#1E293B", sku: "AN-BLZ-NVY-L", stock: 9 },
+      ],
+    },
   ];
 
   for (const item of products) {
@@ -399,7 +646,7 @@ async function main() {
     );
   }
 
-  console.log("MongoDB seed complete! Admin: admin@store.com / Admin@123");
+  console.log("MongoDB seed complete! 8 categories & 16 products seeded. Admin: admin@store.com / Admin@123");
   await mongoose.disconnect();
 }
 

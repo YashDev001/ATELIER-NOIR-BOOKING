@@ -72,28 +72,41 @@ export default function ProductCard({ product, initialWishlisted = false }) {
 
   return (
     <div
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition-all duration-200 hover:border-[#D1D5DB] hover:shadow-md"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white transition-all duration-300 hover:-translate-y-1 hover:border-[#D6D3D1] hover:shadow-xl"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       <Link
         href={`/product/${product.slug}`}
-        className="relative aspect-[3/4] w-full overflow-hidden bg-[#F3F4F6]"
+        className="relative block aspect-[4/5] w-full shrink-0 overflow-hidden bg-[#F5F5F4]"
       >
         <img
-          src={hovered ? secondaryImage : primaryImage}
+          src={primaryImage}
           alt={product.name}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
+            hovered && secondaryImage !== primaryImage
+              ? "opacity-0 scale-105"
+              : "opacity-100 group-hover:scale-105"
+          }`}
         />
+        {secondaryImage !== primaryImage && (
+          <img
+            src={secondaryImage}
+            alt={product.name}
+            className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
+              hovered ? "opacity-100 scale-105" : "opacity-0 scale-100"
+            }`}
+          />
+        )}
 
-        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+        <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
           {discountPct > 0 && (
-            <span className="rounded-full bg-[#DC2626] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs">
+            <span className="rounded-full bg-[#DC2626] px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white shadow-sm">
               -{discountPct}%
             </span>
           )}
           {product.isTrending && (
-            <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#111827] shadow-xs">
+            <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#0F172A] shadow-sm backdrop-blur-sm">
               Trending
             </span>
           )}
@@ -102,25 +115,25 @@ export default function ProductCard({ product, initialWishlisted = false }) {
         <button
           onClick={toggleWishlist}
           aria-label="Save to wishlist"
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white/95 text-[#374151] shadow-xs transition hover:scale-105 hover:text-[#DC2626]"
+          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-white/90 text-[#334155] shadow-sm backdrop-blur-sm transition hover:scale-110 hover:bg-white hover:text-[#DC2626]"
         >
           <Heart className={`h-4 w-4 ${wishlisted ? "fill-[#DC2626] text-[#DC2626]" : ""}`} />
         </button>
       </Link>
 
-      <div className="flex flex-1 flex-col justify-between p-4">
+      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+            <span className="truncate rounded-md bg-[#F5F5F4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
               {product.category}
             </span>
             {uniqueColors.length > 0 && (
-              <div className="flex items-center gap-1">
-                {uniqueColors.slice(0, 4).map((c) => (
+              <div className="flex shrink-0 items-center gap-1">
+                {uniqueColors.slice(0, 3).map((c) => (
                   <span
                     key={c.colorHex}
                     title={c.colorName}
-                    className="h-3 w-3 rounded-full border border-[#D1D5DB]"
+                    className="h-3 w-3 rounded-full border border-[#D6D3D1]"
                     style={{ backgroundColor: c.colorHex }}
                   />
                 ))}
@@ -130,19 +143,19 @@ export default function ProductCard({ product, initialWishlisted = false }) {
 
           <Link
             href={`/product/${product.slug}`}
-            className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm font-semibold text-[#111827] hover:text-[#4F46E5]"
+            className="mt-2 line-clamp-2 min-h-[2.25rem] text-xs font-semibold leading-snug text-[#0F172A] transition hover:text-[#4F46E5] sm:min-h-[2.5rem] sm:text-sm"
           >
             {product.name}
           </Link>
         </div>
 
-        <div className="mt-3 space-y-3">
-          <div className="flex items-baseline gap-2">
-            <span className="tabular-nums text-base font-bold text-[#111827]">
+        <div className="mt-3 space-y-2.5">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="tabular-nums text-sm font-bold text-[#0F172A] sm:text-base">
               {formatPrice(product.price)}
             </span>
             {product.compareAtPrice && product.compareAtPrice > product.price && (
-              <span className="tabular-nums text-xs text-[#9CA3AF] line-through">
+              <span className="tabular-nums text-xs text-[#94A3B8] line-through">
                 {formatPrice(product.compareAtPrice)}
               </span>
             )}
@@ -151,9 +164,9 @@ export default function ProductCard({ product, initialWishlisted = false }) {
           <Button
             onClick={handleQuickAdd}
             disabled={!hasStock}
-            variant={added ? "brand" : "outline"}
+            variant={added ? "brand" : "default"}
             size="sm"
-            className="w-full"
+            className="w-full rounded-xl"
           >
             {!hasStock ? (
               "Out of Stock"

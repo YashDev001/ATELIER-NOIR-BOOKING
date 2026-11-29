@@ -13,18 +13,27 @@ export async function connectDB() {
   }
 
   const cache = globalForMongoose._mongooseCache;
-  if (cache.conn) return cache.conn;
+  if (cache.conn && mongoose.connection.readyState === 1) {
+    return cache.conn;
+  }
 
-  if (!cache.promise) {
+  if (!cache.promise || mongoose.connection.readyState === 0) {
     cache.promise = mongoose
       .connect(MONGODB_URI, {
         bufferCommands: false,
+        serverSelectionTimeoutMS: 10000,
       })
       .then((m) => m);
   }
 
-  cache.conn = await cache.promise;
-  return cache.conn;
+  try {
+    cache.conn = await cache.promise;
+    return cache.conn;
+  } catch (err) {
+    cache.promise = null;
+    cache.conn = null;
+    throw err;
+  }
 }
 
 export default connectDB;

@@ -4,40 +4,41 @@
 
 @layer base {
   :root {
-    --background: 0 0% 98%;
-    --foreground: 221 39% 11%;
+    --background: 40 20% 99%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 221 39% 11%;
+    --card-foreground: 222 47% 11%;
     --primary: 243 75% 59%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 14% 96%;
-    --secondary-foreground: 221 39% 11%;
+    --secondary-foreground: 222 47% 11%;
     --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
+    --muted-foreground: 215 16% 47%;
     --accent: 243 75% 96%;
     --accent-foreground: 243 75% 45%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
+    --border: 30 6% 90%;
     --input: 220 13% 86%;
     --ring: 243 75% 59%;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
   }
 
   * {
-    @apply border-[#E5E7EB];
+    @apply border-[#E7E5E4];
   }
 
   html,
   body {
     overflow-x: hidden;
+    scroll-behavior: smooth;
   }
 
   body {
-    background-color: #FAFAFA;
-    color: #111827;
+    background-color: #FCFCFB;
+    color: #0F172A;
     font-size: 15px;
-    line-height: 1.5;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     @apply selection:bg-[#4F46E5] selection:text-white;
   }
@@ -45,6 +46,14 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media print {

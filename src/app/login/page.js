@@ -61,8 +61,7 @@ function LoginForm() {
     if (res?.error) {
       setError(res.error);
     } else {
-      router.push("/account");
-      router.refresh();
+      window.location.href = "/account";
     }
   };
 
