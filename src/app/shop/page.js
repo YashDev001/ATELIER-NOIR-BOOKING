@@ -49,10 +49,10 @@ function FilterPanel({
         <div className="flex flex-col gap-1.5">
           <button
             onClick={() => setCategory("ALL")}
-            className={`rounded-lg px-3 py-1.5 text-left text-sm transition ${
+            className={`rounded-sm px-3 py-1.5 text-left text-xs uppercase tracking-[0.12em] transition ${
               category === "ALL"
-                ? "bg-[#EEF2FF] font-semibold text-[#4F46E5]"
-                : "text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]"
+                ? "bg-[#111111] font-medium text-white"
+                : "text-[#777777] hover:bg-[#F5F1E9] hover:text-[#111111]"
             }`}
           >
             All Categories
@@ -61,10 +61,10 @@ function FilterPanel({
             <button
               key={cat.slug}
               onClick={() => setCategory(cat.slug)}
-              className={`rounded-lg px-3 py-1.5 text-left text-sm transition ${
+              className={`rounded-sm px-3 py-1.5 text-left text-xs uppercase tracking-[0.12em] transition ${
                 category === cat.slug
-                  ? "bg-[#EEF2FF] font-semibold text-[#4F46E5]"
-                  : "text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]"
+                  ? "bg-[#111111] font-medium text-white"
+                  : "text-[#777777] hover:bg-[#F5F1E9] hover:text-[#111111]"
               }`}
             >
               {cat.name}
@@ -74,7 +74,7 @@ function FilterPanel({
       </div>
 
       <div>
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#111827]">
+        <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-[#111111]">
           Size
         </h3>
         <div className="grid grid-cols-3 gap-2">
@@ -82,10 +82,10 @@ function FilterPanel({
             <button
               key={s}
               onClick={() => setSize(size === s ? "" : s)}
-              className={`rounded-lg border py-2 text-xs font-semibold transition ${
+              className={`rounded-sm border py-2 text-xs font-medium transition ${
                 size === s
-                  ? "border-[#4F46E5] bg-[#4F46E5] text-white"
-                  : "border-[#E5E7EB] bg-white text-[#374151] hover:border-[#111827]"
+                  ? "border-[#111111] bg-[#111111] text-white"
+                  : "border-[#E5E1DA] bg-white text-[#171717] hover:border-[#111111]"
               }`}
             >
               {s}
@@ -95,7 +95,7 @@ function FilterPanel({
       </div>
 
       <div>
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#111827]">
+        <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-[#111111]">
           Color
         </h3>
         <div className="flex flex-wrap gap-2.5">
@@ -106,8 +106,8 @@ function FilterPanel({
               onClick={() => setColor(color === c.name ? "" : c.name)}
               className={`h-7 w-7 rounded-full border transition ${
                 color === c.name
-                  ? "ring-2 ring-[#4F46E5] ring-offset-2"
-                  : "border-[#D1D5DB] hover:scale-105"
+                  ? "ring-2 ring-[#111111] ring-offset-2"
+                  : "border-[#E5E1DA] hover:scale-105"
               }`}
               style={{ backgroundColor: c.hex }}
             />
@@ -117,10 +117,10 @@ function FilterPanel({
 
       <div>
         <div className="mb-2 flex justify-between text-xs">
-          <span className="font-semibold uppercase tracking-wider text-[#111827]">
+          <span className="font-medium uppercase tracking-[0.14em] text-[#111111]">
             Max Price
           </span>
-          <span className="tabular-nums font-semibold text-[#4F46E5]">
+          <span className="tabular-nums font-medium text-[#111111]">
             ₹{maxPrice.toLocaleString("en-IN")}
           </span>
         </div>
@@ -131,7 +131,7 @@ function FilterPanel({
           step={500}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-[#4F46E5]"
+          className="w-full accent-[#111111]"
         />
       </div>
 
@@ -216,16 +216,16 @@ function ShopContent() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header & Toolbar */}
-      <div className="mb-8 flex flex-col gap-4 border-b border-[#E5E7EB] pb-6 md:flex-row md:items-end md:justify-between">
+      <div className="mb-8 flex flex-col gap-4 border-b border-[#E5E1DA] pb-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
-            Archive & Ready-to-Wear
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#777777]">
+            Archive &amp; Ready-to-Wear
           </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#111827]">
+          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#111111] sm:text-4xl">
             The Collection
           </h1>
-          <p className="mt-1 tabular-nums text-sm text-[#6B7280]">
-            {loading ? "Loading..." : `${products.length} products available`}
+          <p className="mt-1 tabular-nums text-xs uppercase tracking-[0.12em] text-[#777777]">
+            {loading ? "Loading..." : `${products.length} pieces available`}
           </p>
         </div>
 
@@ -284,7 +284,7 @@ function ShopContent() {
               {category !== "ALL" && (
                 <button
                   onClick={() => setCategory("ALL")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#111111] bg-[#111111] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-white transition hover:bg-[#292929]"
                 >
                   Category: {category} <X className="h-3 w-3" />
                 </button>
@@ -292,7 +292,7 @@ function ShopContent() {
               {size && (
                 <button
                   onClick={() => setSize("")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#111111] bg-[#111111] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-white transition hover:bg-[#292929]"
                 >
                   Size: {size} <X className="h-3 w-3" />
                 </button>
@@ -300,7 +300,7 @@ function ShopContent() {
               {color && (
                 <button
                   onClick={() => setColor("")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#111111] bg-[#111111] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-white transition hover:bg-[#292929]"
                 >
                   Color: {color} <X className="h-3 w-3" />
                 </button>
@@ -308,7 +308,7 @@ function ShopContent() {
               {maxPrice < 15000 && (
                 <button
                   onClick={() => setMaxPrice(15000)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#111111] bg-[#111111] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-white transition hover:bg-[#292929]"
                 >
                   Under ₹{maxPrice.toLocaleString("en-IN")} <X className="h-3 w-3" />
                 </button>
@@ -316,14 +316,14 @@ function ShopContent() {
               {search.trim() && (
                 <button
                   onClick={() => setSearch("")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#111111] bg-[#111111] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-white transition hover:bg-[#292929]"
                 >
                   &ldquo;{search}&rdquo; <X className="h-3 w-3" />
                 </button>
               )}
               <button
                 onClick={clearFilters}
-                className="text-xs font-semibold text-[#64748B] underline hover:text-[#0F172A]"
+                className="text-xs font-medium text-[#777777] underline underline-offset-4 hover:text-[#111111]"
               >
                 Clear all
               </button>
@@ -374,7 +374,7 @@ function ShopContent() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs lg:hidden"
+              className="fixed inset-0 z-50 bg-[#111111]/45 backdrop-blur-sm lg:hidden"
             />
             <motion.aside
               initial={{ x: "-100%" }}

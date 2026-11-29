@@ -16,19 +16,19 @@ export function Modal({ open, onClose, title, subtitle, children, maxWidth = "ma
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/55 p-4 backdrop-blur-sm">
       <div
-        className={`relative flex w-full ${maxWidth} max-h-[90vh] flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xl`}
+        className={`relative flex w-full ${maxWidth} max-h-[90vh] flex-col overflow-hidden rounded-sm border border-[#E5E1DA] bg-white shadow-xl`}
       >
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#E5E1DA] px-6 py-4">
           <div>
-            <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
-            {subtitle && <p className="mt-0.5 text-xs text-[#6B7280]">{subtitle}</p>}
+            <h3 className="font-display text-xl font-semibold text-[#111111]">{title}</h3>
+            {subtitle && <p className="mt-0.5 text-xs text-[#777777]">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+            className="rounded-sm p-1.5 text-[#777777] transition hover:bg-[#F5F1E9] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#111111]"
           >
             <X className="h-5 w-5" />
           </button>

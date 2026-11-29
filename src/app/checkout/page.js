@@ -138,7 +138,7 @@ export default function CheckoutPage() {
           email: session?.user?.email || "",
           contact: address.phone,
         },
-        theme: { color: "#4F46E5" },
+        theme: { color: "#111111" },
         handler: async function (response) {
           try {
             await finalizeOrder({
@@ -182,17 +182,17 @@ export default function CheckoutPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
 
-      <div className="mb-8 flex items-center justify-between border-b border-[#E5E7EB] pb-6">
+      <div className="mb-8 flex items-center justify-between border-b border-[#E5E1DA] pb-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#777777]">
             Secure Checkout
           </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#111827]">
+          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#111111] sm:text-4xl">
             Complete Your Order
           </h1>
         </div>
-        <div className="hidden items-center gap-1.5 text-xs font-medium text-[#6B7280] sm:flex">
-          <Lock className="h-4 w-4 text-[#047857]" /> Encrypted SSL Checkout
+        <div className="hidden items-center gap-1.5 text-xs font-medium text-[#777777] sm:flex">
+          <Lock className="h-4 w-4 text-[#111111]" /> Encrypted SSL Checkout
         </div>
       </div>
 
@@ -215,10 +215,10 @@ export default function CheckoutPage() {
                 {addresses.map((addr) => (
                   <label
                     key={addr.id}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm transition ${
+                    className={`flex cursor-pointer items-start gap-3 rounded-sm border p-4 text-sm transition ${
                       selectedAddressId === addr.id
-                        ? "border-[#4F46E5] bg-[#EEF2FF]/40"
-                        : "border-[#E5E7EB] hover:border-[#D1D5DB]"
+                        ? "border-[#111111] bg-[#F5F1E9]/60"
+                        : "border-[#E5E1DA] hover:border-[#111111]/40"
                     }`}
                   >
                     <input
@@ -226,7 +226,7 @@ export default function CheckoutPage() {
                       name="savedAddress"
                       checked={selectedAddressId === addr.id}
                       onChange={() => setSelectedAddressId(addr.id)}
-                      className="mt-1 accent-[#4F46E5]"
+                      className="mt-1 accent-[#111111]"
                     />
                     <div>
                       <p className="font-semibold text-[#111827]">{addr.fullName}</p>
@@ -245,7 +245,7 @@ export default function CheckoutPage() {
                     name="savedAddress"
                     checked={selectedAddressId === "NEW"}
                     onChange={() => setSelectedAddressId("NEW")}
-                    className="accent-[#4F46E5]"
+                    className="accent-[#111111]"
                   />
                   Deliver to a new address
                 </label>
@@ -330,7 +330,7 @@ export default function CheckoutPage() {
                       type="checkbox"
                       checked={saveAddress}
                       onChange={(e) => setSaveAddress(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[#4F46E5]"
+                      className="h-4 w-4 rounded-sm accent-[#111111]"
                     />
                     Save this address to my account for future orders
                   </label>
@@ -346,7 +346,7 @@ export default function CheckoutPage() {
                 type="checkbox"
                 checked={gstRequested}
                 onChange={(e) => setGstRequested(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#4F46E5]"
+                className="h-4 w-4 rounded-sm accent-[#111111]"
               />
               Request Business GST Invoice
             </label>
@@ -373,32 +373,32 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={() => setPaymentMethod("RAZORPAY")}
-                className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
+                className={`flex items-center gap-3 rounded-sm border p-4 text-left transition ${
                   paymentMethod === "RAZORPAY"
-                    ? "border-[#4F46E5] bg-[#EEF2FF]/50 ring-1 ring-[#4F46E5]"
-                    : "border-[#E5E7EB] hover:border-[#D1D5DB]"
+                    ? "border-[#111111] bg-[#F5F1E9]/60 ring-1 ring-[#111111]"
+                    : "border-[#E5E1DA] hover:border-[#111111]/40"
                 }`}
               >
-                <CreditCard className="h-5 w-5 text-[#4F46E5]" />
+                <CreditCard className="h-5 w-5 text-[#111111]" />
                 <div>
-                  <p className="text-sm font-semibold text-[#111827]">Razorpay Secure</p>
-                  <p className="text-xs text-[#6B7280]">UPI, Cards, Netbanking</p>
+                  <p className="text-sm font-medium text-[#111111]">Razorpay Secure</p>
+                  <p className="text-xs text-[#777777]">UPI, Cards, Netbanking</p>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setPaymentMethod("COD")}
-                className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
+                className={`flex items-center gap-3 rounded-sm border p-4 text-left transition ${
                   paymentMethod === "COD"
-                    ? "border-[#4F46E5] bg-[#EEF2FF]/50 ring-1 ring-[#4F46E5]"
-                    : "border-[#E5E7EB] hover:border-[#D1D5DB]"
+                    ? "border-[#111111] bg-[#F5F1E9]/60 ring-1 ring-[#111111]"
+                    : "border-[#E5E1DA] hover:border-[#111111]/40"
                 }`}
               >
-                <Banknote className="h-5 w-5 text-[#047857]" />
+                <Banknote className="h-5 w-5 text-[#111111]" />
                 <div>
-                  <p className="text-sm font-semibold text-[#111827]">Cash on Delivery</p>
-                  <p className="text-xs text-[#6B7280]">Pay upon arrival</p>
+                  <p className="text-sm font-medium text-[#111111]">Cash on Delivery</p>
+                  <p className="text-xs text-[#777777]">Pay upon arrival</p>
                 </div>
               </button>
             </div>
@@ -407,7 +407,7 @@ export default function CheckoutPage() {
 
         {/* Sticky Order Summary */}
         <div className="lg:col-span-5">
-          <div className="sticky top-24 rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
+          <div className="sticky top-24 rounded-sm border border-[#E5E1DA] bg-white p-6">
             <h2 className="mb-4 border-b border-[#E5E7EB] pb-3 text-base font-semibold text-[#111827]">
               Order Summary
             </h2>

@@ -163,19 +163,19 @@ export default function ProductDetailPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 pb-28 sm:px-6 sm:py-10 lg:px-8 lg:pb-12">
       {/* Breadcrumb */}
-      <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
-        <a href="/" className="hover:text-[#0F172A]">Home</a>
+      <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[#777777]">
+        <a href="/" className="transition hover:text-[#111111]">Home</a>
         <span>/</span>
-        <a href="/shop" className="hover:text-[#0F172A]">Shop</a>
+        <a href="/shop" className="transition hover:text-[#111111]">Shop</a>
         <span>/</span>
         <a
           href={`/shop?category=${encodeURIComponent(product.category)}`}
-          className="hover:text-[#0F172A]"
+          className="transition hover:text-[#111111]"
         >
           {product.category}
         </a>
         <span>/</span>
-        <span className="truncate font-medium text-[#0F172A]">{product.name}</span>
+        <span className="truncate font-medium text-[#111111]">{product.name}</span>
       </nav>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
@@ -186,10 +186,10 @@ export default function ProductDetailPage() {
               <button
                 key={i}
                 onClick={() => setActiveImage(i)}
-                className={`h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                className={`h-20 w-16 shrink-0 overflow-hidden rounded-sm border-2 transition ${
                   activeImage === i
-                    ? "border-[#4F46E5]"
-                    : "border-transparent opacity-65 hover:opacity-100"
+                    ? "border-[#111111]"
+                    : "border-transparent opacity-60 hover:opacity-100"
                 }`}
               >
                 <img src={img} alt="" className="h-full w-full object-cover" />
@@ -197,7 +197,7 @@ export default function ProductDetailPage() {
             ))}
           </div>
 
-          <div className="group relative aspect-[4/5] flex-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F3F4F6]">
+          <div className="group relative aspect-[4/5] flex-1 overflow-hidden rounded-sm border border-[#E5E1DA] bg-[#EAE5DC]">
             <img
               src={product.images[activeImage] || product.images[0]}
               alt={product.name}
@@ -208,9 +208,9 @@ export default function ProductDetailPage() {
 
         {/* Right: Sticky Info Panel */}
         <div className="lg:col-span-5">
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-xs lg:sticky lg:top-24">
+          <div className="rounded-sm border border-[#E5E1DA] bg-white p-6 sm:p-7 lg:sticky lg:top-24">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">
+              <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#777777]">
                 {product.category}
               </span>
               {inStock ? (
@@ -266,14 +266,14 @@ export default function ProductDetailPage() {
                       );
                       if (firstForColor) setSelectedSize(firstForColor.size);
                     }}
-                    className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                    className={`flex items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-medium transition ${
                       selectedColor === c.colorName
-                        ? "border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]"
-                        : "border-[#E5E7EB] bg-white text-[#374151] hover:border-[#111827]"
+                        ? "border-[#111111] bg-[#111111] text-white"
+                        : "border-[#E5E1DA] bg-white text-[#171717] hover:border-[#111111]"
                     }`}
                   >
                     <span
-                      className="h-3.5 w-3.5 rounded-full border border-[#D1D5DB]"
+                      className="h-3.5 w-3.5 rounded-full border border-[#E5E1DA]"
                       style={{ backgroundColor: c.colorHex }}
                     />
                     {c.colorName}
@@ -285,12 +285,12 @@ export default function ProductDetailPage() {
             {/* Size Pills */}
             <div className="mt-6">
               <div className="mb-2.5 flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#111827]">
+                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#111111]">
                   Select Size
                 </p>
                 <button
                   onClick={() => setSizeGuideOpen(true)}
-                  className="flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
+                  className="flex items-center gap-1 text-xs font-medium text-[#111111] underline underline-offset-4 hover:text-[#777777]"
                 >
                   <Ruler className="h-3.5 w-3.5" /> Size Guide
                 </button>
@@ -304,12 +304,12 @@ export default function ProductDetailPage() {
                       key={v.id}
                       disabled={outOfStock}
                       onClick={() => setSelectedSize(v.size)}
-                      className={`rounded-lg border py-2.5 text-xs font-semibold transition ${
+                      className={`rounded-sm border py-2.5 text-xs font-medium transition ${
                         active
-                          ? "border-[#4F46E5] bg-[#4F46E5] text-white shadow-xs"
+                          ? "border-[#111111] bg-[#111111] text-white"
                           : outOfStock
-                          ? "cursor-not-allowed border-[#E5E7EB] bg-[#F9FAFB] text-[#9CA3AF] line-through"
-                          : "border-[#E5E7EB] bg-white text-[#111827] hover:border-[#111827]"
+                          ? "cursor-not-allowed border-[#E5E1DA] bg-[#F5F1E9]/50 text-[#777777]/60 line-through"
+                          : "border-[#E5E1DA] bg-white text-[#171717] hover:border-[#111111]"
                       }`}
                     >
                       {v.size}
@@ -390,12 +390,12 @@ export default function ProductDetailPage() {
                 </div>
               )}
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="flex items-center gap-2 rounded-lg bg-[#F9FAFB] p-2.5">
-                  <Truck className="h-4 w-4 shrink-0 text-[#4F46E5]" />
+                <div className="flex items-center gap-2 rounded-sm border border-[#E5E1DA] bg-[#F5F1E9]/50 p-3 text-xs text-[#171717]">
+                  <Truck className="h-4 w-4 shrink-0 text-[#111111]" strokeWidth={1.6} />
                   <span>Free delivery over ₹1,999</span>
                 </div>
-                <div className="flex items-center gap-2 rounded-lg bg-[#F9FAFB] p-2.5">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#4F46E5]" />
+                <div className="flex items-center gap-2 rounded-sm border border-[#E5E1DA] bg-[#F5F1E9]/50 p-3 text-xs text-[#171717]">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#111111]" strokeWidth={1.6} />
                   <span>14-day easy exchange</span>
                 </div>
               </div>
@@ -405,8 +405,8 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Reviews */}
-      <section className="mt-16 border-t border-[#E5E7EB] pt-12">
-        <h2 className="text-2xl font-bold text-[#111827]">Client Reviews</h2>
+      <section className="mt-16 border-t border-[#E5E1DA] pt-12">
+        <h2 className="font-display text-3xl font-semibold text-[#111111]">Client Reviews</h2>
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
             {product.reviews.length === 0 ? (
@@ -482,7 +482,7 @@ export default function ProductDetailPage() {
             ) : (
               <p className="mt-3 text-sm text-[#6B7280]">
                 Please{" "}
-                <a href="/login" className="font-semibold text-[#4F46E5] underline">
+                <a href="/login" className="font-medium text-[#111111] underline underline-offset-4">
                   sign in
                 </a>{" "}
                 to leave a review.

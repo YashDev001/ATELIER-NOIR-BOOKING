@@ -1,4 +1,4 @@
-import { Inter, Playfair_Display } from "next/font/google";
+import { Inter, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import AppProviders from "@/components/providers/AppProviders";
 import Navbar from "@/components/layout/Navbar";
@@ -7,24 +7,26 @@ import CartDrawer from "@/components/cart/CartDrawer";
 
 const inter = Inter({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-inter",
 });
 
-const playfair = Playfair_Display({
+const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  variable: "--font-playfair",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-cormorant",
 });
 
 export const metadata = {
-  title: "ATELIER NOIR — Luxury Editorial Fashion & Streetwear",
+  title: "ATELIER NOIR — Redefining Modern Luxury",
   description:
-    "Minimalist contemporary clothing, architectural silhouettes, and luxury streetwear crafted for modern wardrobes.",
+    "Minimalist contemporary clothing, architectural silhouettes, and luxury fashion crafted for modern wardrobes.",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="flex min-h-screen flex-col font-sans">
+    <html lang="en" className={`${inter.variable} ${cormorant.variable}`}>
+      <body className="flex min-h-screen flex-col bg-[#F5F1E9] font-sans text-[#171717]">
         <AppProviders>
           <Navbar />
           <CartDrawer />

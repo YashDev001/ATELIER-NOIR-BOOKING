@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Check, Info } from "lucide-react";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/utils";
 
 const CartContext = createContext(null);
@@ -11,6 +12,14 @@ export function CartProvider({ children }) {
   const [coupon, setCoupon] = useState(null);
   const [discount, setDiscount] = useState(0);
   const [hydrated, setHydrated] = useState(false);
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+
+  const showToast = (message, type = "success") => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast({ message, type, id: Date.now() });
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  };
 
   useEffect(() => {
     try {
@@ -32,6 +41,9 @@ export function CartProvider({ children }) {
       // ignore storage errors
     }
     setHydrated(true);
+    return () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -58,6 +70,7 @@ export function CartProvider({ children }) {
       return [...prev, { ...newItem, quantity: newItem.quantity || 1 }];
     });
     setIsOpen(true);
+    showToast(`${newItem.productName || "Piece"} added to your bag`);
   };
 
   const updateQuantity = (variantId, quantity) => {
@@ -76,6 +89,7 @@ export function CartProvider({ children }) {
 
   const removeItem = (variantId) => {
     setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+    showToast("Item removed from bag", "info");
   };
 
   const clearCart = () => {
@@ -110,9 +124,25 @@ export function CartProvider({ children }) {
         setDiscount,
         amountToFreeShipping,
         freeShippingProgress,
+        showToast,
       }}
     >
       {children}
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print fixed bottom-5 right-5 z-[60] flex items-center gap-2.5 border border-[#292929] bg-[#111111] px-4 py-3 text-xs font-medium tracking-wide text-[#F5F1E9] shadow-lg transition-all"
+        >
+          {toast.type === "info" ? (
+            <Info className="h-4 w-4 shrink-0 text-[#E5E1DA]" />
+          ) : (
+            <Check className="h-4 w-4 shrink-0 text-[#E5E1DA]" />
+          )}
+          <span>{toast.message}</span>
+        </div>
+      )}
     </CartContext.Provider>
   );
 }

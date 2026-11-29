@@ -64,7 +64,7 @@ export default function CartDrawer() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsOpen(false)}
-            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs"
+            className="fixed inset-0 z-50 bg-[#111111]/45 backdrop-blur-sm"
           />
 
           <motion.aside
@@ -72,14 +72,14 @@ export default function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", duration: 0.25 }}
-            className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+            className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-[#E5E1DA] bg-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#E5E7EB] px-6 py-4">
+            <div className="flex items-center justify-between border-b border-[#E5E1DA] px-6 py-4">
               <div className="flex items-center gap-2.5">
-                <ShoppingBag className="h-5 w-5 text-[#111827]" />
-                <h2 className="text-base font-semibold text-[#111827]">
+                <ShoppingBag className="h-4 w-4 text-[#111111]" strokeWidth={1.6} />
+                <h2 className="font-display text-xl font-semibold text-[#111111]">
                   Shopping Bag{" "}
-                  <span className="tabular-nums text-sm font-normal text-[#6B7280]">
+                  <span className="tabular-nums font-sans text-xs font-normal text-[#777777]">
                     ({items.reduce((s, i) => s + i.quantity, 0)})
                   </span>
                 </h2>
@@ -87,32 +87,32 @@ export default function CartDrawer() {
               <button
                 onClick={() => setIsOpen(false)}
                 aria-label="Close Cart"
-                className="rounded-lg p-1.5 text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827]"
+                className="rounded-sm p-1.5 text-[#777777] transition hover:bg-[#F5F1E9] hover:text-[#111111]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Free Shipping Progress */}
-            <div className="border-b border-[#E5E7EB] bg-[#F9FAFB] px-6 py-3.5">
-              <p className="text-xs font-medium text-[#374151]">
+            <div className="border-b border-[#E5E1DA] bg-[#F5F1E9]/60 px-6 py-3.5">
+              <p className="text-xs font-medium text-[#171717]">
                 {amountToFreeShipping === 0 ? (
-                  <span className="text-[#047857]">
+                  <span className="text-[#065F46]">
                     You have unlocked complimentary express shipping.
                   </span>
                 ) : (
                   <>
                     Add{" "}
-                    <span className="tabular-nums font-semibold text-[#111827]">
+                    <span className="tabular-nums font-semibold text-[#111111]">
                       {formatPrice(amountToFreeShipping)}
                     </span>{" "}
-                    more for free shipping.
+                    more for complimentary express shipping.
                   </>
                 )}
               </p>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
+              <div className="mt-2 h-1 w-full overflow-hidden bg-[#E5E1DA]">
                 <div
-                  className="h-full rounded-full bg-[#4F46E5] transition-all duration-300"
+                  className="h-full bg-[#111111] transition-all duration-300"
                   style={{ width: `${freeShippingProgress}%` }}
                 />
               </div>

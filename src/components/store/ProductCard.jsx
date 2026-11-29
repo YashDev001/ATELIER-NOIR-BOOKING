@@ -37,6 +37,10 @@ export default function ProductCard({ product, initialWishlisted = false }) {
       ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
       : 0;
 
+  const isNew =
+    product.createdAt &&
+    Date.now() - new Date(product.createdAt).getTime() < 30 * 24 * 60 * 60 * 1000;
+
   const toggleWishlist = async (e) => {
     e.preventDefault();
     if (!session?.user) {
@@ -72,59 +76,71 @@ export default function ProductCard({ product, initialWishlisted = false }) {
 
   return (
     <div
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white transition-all duration-300 hover:-translate-y-1 hover:border-[#D6D3D1] hover:shadow-xl"
+      className="group flex h-full flex-col overflow-hidden rounded-sm border border-[#E5E1DA] bg-white transition-colors duration-300 hover:border-[#111111]/45"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       <Link
         href={`/product/${product.slug}`}
-        className="relative block aspect-[4/5] w-full shrink-0 overflow-hidden bg-[#F5F5F4]"
+        className="relative block aspect-[4/5] w-full shrink-0 overflow-hidden bg-[#F5F1E9]"
       >
         <img
           src={primaryImage}
           alt={product.name}
-          className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
+          loading="lazy"
+          className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
             hovered && secondaryImage !== primaryImage
-              ? "opacity-0 scale-105"
-              : "opacity-100 group-hover:scale-105"
+              ? "scale-[1.04] opacity-0"
+              : "opacity-100 group-hover:scale-[1.04]"
           }`}
         />
         {secondaryImage !== primaryImage && (
           <img
             src={secondaryImage}
             alt={product.name}
-            className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
-              hovered ? "opacity-100 scale-105" : "opacity-0 scale-100"
+            loading="lazy"
+            className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
+              hovered ? "scale-[1.04] opacity-100" : "scale-100 opacity-0"
             }`}
           />
         )}
 
+        {/* Minimal Luxury Badges */}
         <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
-          {discountPct > 0 && (
-            <span className="rounded-full bg-[#DC2626] px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white shadow-sm">
-              -{discountPct}%
+          {product.isTrending && (
+            <span className="rounded-sm bg-[#111111] px-2.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.16em] text-white">
+              Bestseller
             </span>
           )}
-          {product.isTrending && (
-            <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#0F172A] shadow-sm backdrop-blur-sm">
-              Trending
+          {!product.isTrending && isNew && (
+            <span className="rounded-sm border border-[#E5E1DA] bg-white/95 px-2.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.16em] text-[#111111]">
+              New
+            </span>
+          )}
+          {discountPct > 0 && (
+            <span className="rounded-sm bg-[#292929] px-2.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-[#F5F1E9]">
+              -{discountPct}%
             </span>
           )}
         </div>
 
+        {/* Wishlist Action */}
         <button
           onClick={toggleWishlist}
           aria-label="Save to wishlist"
-          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-white/90 text-[#334155] shadow-sm backdrop-blur-sm transition hover:scale-110 hover:bg-white hover:text-[#DC2626]"
+          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E1DA] bg-white/90 text-[#171717] transition duration-200 hover:border-[#111111] hover:bg-[#111111] hover:text-white"
         >
-          <Heart className={`h-4 w-4 ${wishlisted ? "fill-[#DC2626] text-[#DC2626]" : ""}`} />
+          <Heart
+            className={`h-3.5 w-3.5 ${wishlisted ? "fill-[#111111] text-[#111111] group-hover:fill-current" : ""}`}
+            strokeWidth={1.6}
+          />
         </button>
       </Link>
 
-      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
+      <div className="flex flex-1 flex-col justify-between p-4">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate rounded-md bg-[#F5F5F4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+            <span className="truncate text-[10px] font-medium uppercase tracking-[0.16em] text-[#777777]">
               {product.category}
             </span>
             {uniqueColors.length > 0 && (
@@ -133,7 +149,7 @@ export default function ProductCard({ product, initialWishlisted = false }) {
                   <span
                     key={c.colorHex}
                     title={c.colorName}
-                    className="h-3 w-3 rounded-full border border-[#D6D3D1]"
+                    className="h-2.5 w-2.5 rounded-full border border-[#E5E1DA]"
                     style={{ backgroundColor: c.colorHex }}
                   />
                 ))}
@@ -143,19 +159,19 @@ export default function ProductCard({ product, initialWishlisted = false }) {
 
           <Link
             href={`/product/${product.slug}`}
-            className="mt-2 line-clamp-2 min-h-[2.25rem] text-xs font-semibold leading-snug text-[#0F172A] transition hover:text-[#4F46E5] sm:min-h-[2.5rem] sm:text-sm"
+            className="mt-2 line-clamp-2 min-h-[2.5rem] font-display text-base font-medium leading-snug text-[#171717] transition hover:text-[#777777] sm:text-lg"
           >
             {product.name}
           </Link>
         </div>
 
-        <div className="mt-3 space-y-2.5">
+        <div className="mt-3 space-y-3 border-t border-[#E5E1DA]/70 pt-3">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="tabular-nums text-sm font-bold text-[#0F172A] sm:text-base">
+            <span className="tabular-nums text-sm font-medium text-[#111111]">
               {formatPrice(product.price)}
             </span>
             {product.compareAtPrice && product.compareAtPrice > product.price && (
-              <span className="tabular-nums text-xs text-[#94A3B8] line-through">
+              <span className="tabular-nums text-xs text-[#777777] line-through">
                 {formatPrice(product.compareAtPrice)}
               </span>
             )}
@@ -164,19 +180,19 @@ export default function ProductCard({ product, initialWishlisted = false }) {
           <Button
             onClick={handleQuickAdd}
             disabled={!hasStock}
-            variant={added ? "brand" : "default"}
+            variant={added ? "secondary" : "default"}
             size="sm"
-            className="w-full rounded-xl"
+            className="w-full"
           >
             {!hasStock ? (
-              "Out of Stock"
+              "Sold Out"
             ) : added ? (
               <>
                 <Check className="h-3.5 w-3.5" /> Added to Bag
               </>
             ) : (
               <>
-                <ShoppingBag className="h-3.5 w-3.5" /> Add to Cart
+                <ShoppingBag className="h-3.5 w-3.5" /> Add to Bag
               </>
             )}
           </Button>
